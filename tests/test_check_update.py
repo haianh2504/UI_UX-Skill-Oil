@@ -14,7 +14,7 @@ SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_update.py"
 LAUNCHER = SCRIPT.with_suffix(".sh")
 SH = shutil.which("sh")
 
-# 配置来自测试文件，不能依赖被安全环境白名单过滤的假环境变量。
+# Configuration comes from this test file; do not rely on fake environment variables filtered by the security allowlist.
 FAKE_NPX = f"""#!{sys.executable}
 import json, os, sys, time
 from pathlib import Path
@@ -57,7 +57,7 @@ class Versions(BaseHTTPRequestHandler):
         pass
 
 
-@unittest.skipIf(sys.platform == "win32", "假 npx 是 shell 脚本")
+@unittest.skipIf(sys.platform == "win32", "The fake npx is a shell script")
 class CheckUpdateTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -90,7 +90,7 @@ class CheckUpdateTest(unittest.TestCase):
         shutil.rmtree(self.tmp)
 
     def set_latest(self, version, free, included=None, published=None):
-        entry = {"latest": version, "history": [{"version": version, "notes": "- 动效改成三处基本动效。\n- 其他修正"}]}
+        entry = {"latest": version, "history": [{"version": version, "notes": "- Updated the three basic animations.\n- Other fixes"}]}
         if free:
             entry["download_url"] = "https://example.com/oil-ui-pro.tar.gz"
         if included is not None:
@@ -148,15 +148,15 @@ class CheckUpdateTest(unittest.TestCase):
         self.set_current("99.0.0")
         self.set_latest("99.0.0", free=False, included=["oil-art-landing"])
         out = self.run_check(update=False)
-        self.assertIn("Oil UI Pro 附赠的 oil-art-landing 还没有安装。", out)
+        self.assertIn("Included with Oil UI Pro but not installed yet: oil-art-landing.", out)
         self.assertIn("--update", out)
         self.assertEqual(self.npx_calls(), [])
         self.assertEqual(self.run_check(update=False), "")
         self.assertEqual(Versions.hits, 1)
 
         out = self.run_check(FAKE_NPX_COMPANION="oil-art-landing")
-        self.assertIn("已安装 Oil UI Pro 附赠的 oil-art-landing", out)
-        self.assertIn("新开一个会话后即可使用", out)
+        self.assertIn("Installed oil-art-landing, included with Oil UI Pro", out)
+        self.assertIn("Start a new session to use it", out)
         self.assertIn(f"update oil-ui-pro --path {self.skill}", self.npx_calls()[0])
         self.assertTrue((self.tmp / "skills" / "oil-art-landing" / "SKILL.md").exists())
         self.assertEqual(self.run_check(update=False), "")
@@ -166,22 +166,22 @@ class CheckUpdateTest(unittest.TestCase):
     def test_skill_update_mentions_and_installs_missing_companion(self):
         self.login()
         self.set_latest("99.0.0", free=False, included=["oil-art-landing"])
-        self.assertIn("更新时会一并安装附赠的 oil-art-landing", self.run_check(update=False))
+        self.assertIn("updating also installs the included oil-art-landing", self.run_check(update=False))
         out = self.run_check(FAKE_NPX_COMPANION="oil-art-landing")
-        self.assertIn("Oil UI Pro 已自动更新到 99.0.0（原来是 0.10.0），并安装了附赠的 oil-art-landing（新开会话后可用）。", out)
+        self.assertIn("Oil UI Pro updated automatically to 99.0.0 (previous: 0.10.0), and installed the included oil-art-landing (start a new session to use it).", out)
 
     def test_companion_install_needs_login_and_backs_off_after_failure(self):
         self.set_current("99.0.0")
         self.set_latest("99.0.0", free=False, included=["oil-art-landing"])
         out = self.run_check()
-        self.assertIn("附赠的 oil-art-landing 还没有安装。授权已失效或尚未授权", out)
+        self.assertIn("Included with Oil UI Pro but not installed yet: oil-art-landing. Authorization has expired or is missing", out)
         self.assertEqual(self.npx_calls(), [])
 
         self.login()
         out = self.run_check()
-        self.assertIn("这次没能装好，稍后会再试", out)
+        self.assertIn("Automatic installation did not finish and will be retried later", out)
         self.assertEqual(len(self.npx_calls()), 1)
-        # 同一天不再重复尝试，也不重复提示
+        # Do not retry or repeat the notice again on the same day.
         self.assertEqual(self.run_check(), "")
         self.assertEqual(len(self.npx_calls()), 1)
 
@@ -202,20 +202,20 @@ class CheckUpdateTest(unittest.TestCase):
     def test_logged_in_paid_skill_updates_itself(self):
         self.login()
         out = self.run_check()
-        self.assertIn("Oil UI Pro 已自动更新到 99.0.0（原来是 0.10.0）。", out)
+        self.assertIn("Oil UI Pro updated automatically to 99.0.0 (previous: 0.10.0).", out)
         self.assertIn(f"update oil-ui-pro --path {self.skill}", self.npx_calls()[0])
         self.assertIn('version: "99.0.0"', (self.skill / "SKILL.md").read_text(encoding="utf-8"))
         self.assertEqual(self.run_check(), "")
 
     def test_free_skill_updates_without_login(self):
         self.set_latest("99.0.0", free=True)
-        self.assertIn("已自动更新到 99.0.0", self.run_check())
+        self.assertIn("updated automatically to 99.0.0", self.run_check())
 
     def test_default_check_never_executes_the_updater_or_changes_the_skill(self):
         self.set_latest("99.0.0", free=True)
         before = (self.skill / 'SKILL.md').read_bytes()
         out = self.run_check(update=False)
-        self.assertIn('有新版本 99.0.0', out)
+        self.assertIn('99.0.0 is available', out)
         self.assertIn('--update', out)
         self.assertEqual(self.npx_calls(), [])
         self.assertEqual((self.skill / 'SKILL.md').read_bytes(), before)
@@ -223,7 +223,7 @@ class CheckUpdateTest(unittest.TestCase):
 
     def test_explicit_update_pins_cli_and_filters_unrelated_secrets(self):
         self.set_latest('99.0.0', free=True)
-        self.assertIn('已自动更新', self.run_check(
+        self.assertIn('updated automatically', self.run_check(
             AWS_SECRET_ACCESS_KEY='dummy-only-aws', OPENAI_API_KEY='dummy-only-openai',
             NODE_OPTIONS='--require /nonexistent-oil-test.js', NPM_TOKEN='dummy-only-npm',
             OIL_TOKEN='dummy-only-oil'))
@@ -248,7 +248,7 @@ class CheckUpdateTest(unittest.TestCase):
 
     def test_paid_skill_without_login_only_notifies_once_a_day(self):
         out = self.run_check()
-        self.assertIn("Oil UI Pro 有新版本 99.0.0（当前 0.10.0）。", out)
+        self.assertIn("Oil UI Pro 99.0.0 is available (current: 0.10.0).", out)
         self.assertIn("--update", out)
         self.assertEqual(self.npx_calls(), [])
         self.assertEqual(self.run_check(), "")
@@ -258,14 +258,14 @@ class CheckUpdateTest(unittest.TestCase):
     def test_failed_update_falls_back_to_notice(self):
         self.login()
         out = self.run_check(FAKE_NPX_FAIL="1")
-        self.assertIn("有新版本 99.0.0", out)
+        self.assertIn("99.0.0 is available", out)
         self.assertEqual(len(self.npx_calls()), 1)
         self.assertEqual(self.run_check(FAKE_NPX_FAIL="1"), "")
         self.assertEqual(len(self.npx_calls()), 1)
 
     def test_auto_update_can_be_turned_off(self):
         self.login()
-        self.assertIn("有新版本 99.0.0", self.run_check(OIL_NO_AUTO_UPDATE="1"))
+        self.assertIn("99.0.0 is available", self.run_check(OIL_NO_AUTO_UPDATE="1"))
         self.assertEqual(self.npx_calls(), [])
         self.assert_no_attempt()
 
@@ -283,10 +283,10 @@ class CheckUpdateTest(unittest.TestCase):
                     self.assertNotIn("DO NOT ECHO THIS", out)
                     if error == "unauthorized":
                         self.assertRegex(out, r"npx github:oil-oil/oil-cli#[0-9a-f]{40} login")
-                        self.assertIn("Authorization has expired" if language.startswith("en") else "授权已失效", out)
+                        self.assertIn("Authorization has expired", out)
                     else:
                         self.assertIn("https://ui.oiloil.org/en/pro/" if language.startswith("en") else "https://ui.oiloil.org/pro/", out)
-                        self.assertIn("no purchase record" if language.startswith("en") else "没有对应的购买记录", out)
+                        self.assertIn("no purchase record", out)
                     _, state = self.install_state()
                     self.assertEqual(state["auto_failed_reason"], error)
                     self.assertEqual(self.run_check(LANG=language, FAKE_NPX_FAIL="1", FAKE_NPX_JSON=json.dumps({"error": error})), "")
@@ -315,30 +315,30 @@ class CheckUpdateTest(unittest.TestCase):
                 hidden = self.bin / (executable + "-hidden")
                 target.rename(hidden)
                 out = self.run_check(PATH=str(self.bin))
-                self.assertIn("自动更新需要 Node.js 18 以上", out)
+                self.assertIn("Automatic updates need Node.js 18 or later", out)
                 self.assertIn(str(self.skill / 'scripts/check_update.py'), out)
                 self.assert_no_attempt()
                 hidden.rename(target)
         out = self.run_check(FAKE_NODE_VERSION="v16.20.0")
-        self.assertIn("自动更新需要 Node.js 18 以上", out)
+        self.assertIn("Automatic updates need Node.js 18 or later", out)
         self.assert_no_attempt()
-        self.assertIn("已自动更新", self.run_check())
+        self.assertIn("updated automatically", self.run_check())
 
     def test_login_or_config_change_allows_immediate_retry(self):
         self.assertIn("login", self.run_check())
         self.login()
-        self.assertIn("已自动更新", self.run_check())
+        self.assertIn("updated automatically", self.run_check())
 
     def test_reauthorization_and_environment_token_change_clear_failed_cooldown(self):
         self.login()
         self.run_check(FAKE_NPX_FAIL="1", FAKE_NPX_JSON='{"error":"unauthorized"}')
         config = self.tmp / "config" / "oil" / "config.json"
         config.write_text(json.dumps({"token": "oil_new_token", "email": "b@example.com"}), encoding="utf-8")
-        self.assertIn("已自动更新", self.run_check())
+        self.assertIn("updated automatically", self.run_check())
         self.assertEqual(len(self.npx_calls()), 2)
         (self.skill / "SKILL.md").write_text('name: oil-ui-pro\nmetadata:\n  version: "0.10.0"\n', encoding="utf-8")
         self.run_check(OIL_TOKEN="oil_first", FAKE_NPX_FAIL="1", FAKE_NPX_JSON='{"error":"unauthorized"}')
-        self.assertIn("已自动更新", self.run_check(OIL_TOKEN="oil_second"))
+        self.assertIn("updated automatically", self.run_check(OIL_TOKEN="oil_second"))
         state_text = "".join(p.read_text(encoding="utf-8") for p in (self.tmp / "state").rglob("*.json"))
         self.assertNotIn("oil_first", state_text)
         self.assertNotIn("oil_second", state_text)
@@ -346,7 +346,7 @@ class CheckUpdateTest(unittest.TestCase):
     def test_repairing_dependency_after_a_failed_attempt_allows_immediate_retry(self):
         self.login()
         self.run_check(FAKE_NPX_FAIL="1")
-        self.assertIn("已自动更新", self.run_check(FAKE_NODE_VERSION="v22.0.0"))
+        self.assertIn("updated automatically", self.run_check(FAKE_NODE_VERSION="v22.0.0"))
         self.assertEqual(len(self.npx_calls()), 2)
 
     def test_installations_share_versions_but_not_cooldowns_or_notices(self):
@@ -354,9 +354,9 @@ class CheckUpdateTest(unittest.TestCase):
         original = self.skill
         other = self.tmp / "another host" / "oil-ui-pro"
         shutil.copytree(original, other)
-        self.assertIn("有新版本", self.run_check(FAKE_NPX_FAIL="1"))
+        self.assertIn("is available", self.run_check(FAKE_NPX_FAIL="1"))
         self.skill = other
-        self.assertIn("已自动更新", self.run_check())
+        self.assertIn("updated automatically", self.run_check())
         self.assertEqual(Versions.hits, 1)
         self.assertIn('version: "0.10.0"', (original / "SKILL.md").read_text(encoding="utf-8"))
         self.assertEqual(len(list((self.tmp / "state" / "oil" / "installations").glob("*.json"))), 2)
@@ -368,7 +368,7 @@ class CheckUpdateTest(unittest.TestCase):
         cache.write_text(json.dumps({"latest": "99.0.0", "checked_at": 9999999999,
                                      "auto_failed_version": "99.0.0", "auto_failed_at": 9999999999,
                                      "notified_version": "99.0.0", "notified_at": 9999999999}), encoding="utf-8")
-        self.assertIn("已自动更新", self.run_check())
+        self.assertIn("updated automatically", self.run_check())
 
     def test_checks_versions_again_after_ten_minutes(self):
         self.run_check(OIL_NO_AUTO_UPDATE="1")
@@ -394,7 +394,7 @@ class CheckUpdateTest(unittest.TestCase):
         state["fetch_failed_at"] -= 3601
         cache.write_text(json.dumps(state), encoding="utf-8")
         self.login()
-        self.assertIn("已自动更新", self.run_check())
+        self.assertIn("updated automatically", self.run_check())
         self.assertEqual(Versions.hits, 2)
 
     def test_manual_command_targets_absolute_path_and_handles_shell_characters(self):
@@ -402,8 +402,8 @@ class CheckUpdateTest(unittest.TestCase):
         self.skill.rename(self.skill.parent / 'custom space $HOME `false` "quote"')
         self.skill = self.skill.parent / 'custom space $HOME `false` "quote"'
         out = self.run_check(OIL_NO_AUTO_UPDATE="1")
-        command = out.split("在终端运行 ", 1)[1].rsplit(" 即可更新。", 1)[0]
-        # 实际复制执行提示；参数只能指向该副本，不能展开变量或命令替换。
+        command = out.split("To update, run ", 1)[1].rsplit(".", 1)[0]
+        # Execute the exact suggested command; arguments may target only this copy and must not expand variables or command substitutions.
         env = {k: v for k, v in self.last_env.items() if k != 'OIL_NO_AUTO_UPDATE'}
         result = subprocess.run([SH, "-c", command], env=env, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -425,7 +425,7 @@ class CheckUpdateTest(unittest.TestCase):
         self.assertIn("updated automatically to 99.0.0", self.run_check(LANG="en_US.UTF-8"))
 
     def shell_path(self):
-        # 不从真实 PATH 找 Python；只保留入口写状态所需的工具。
+        # Do not find Python from the real PATH; retain only tools needed to write entry state.
         for tool in ("mkdir", "rmdir"):
             target = self.bin / tool
             if not target.exists():
@@ -435,16 +435,16 @@ class CheckUpdateTest(unittest.TestCase):
     def test_launcher_runs_when_only_python_is_available(self):
         (self.bin / "python").symlink_to(sys.executable)
         out = self.run_check(launcher=True, PATH=self.shell_path(), OIL_NO_AUTO_UPDATE="1")
-        self.assertIn("有新版本", out)
+        self.assertIn("is available", out)
         self.assertEqual(Versions.hits, 1)
 
     def test_missing_python_warns_once_and_recovery_resets_the_reminder(self):
         path = self.shell_path()
-        self.assertEqual(self.run_check(launcher=True, PATH=path), "版本检查需要 Python 3，本次没有检查更新。\n")
+        self.assertEqual(self.run_check(launcher=True, PATH=path), "Update checks require Python 3; no update check was performed.\n")
         self.assertEqual(self.run_check(launcher=True, PATH=path), "OIL_UPDATE_CHECK_SKIPPED: missing_python\n")
         self.assertEqual(Versions.hits, 0)
         (self.bin / "python").symlink_to(sys.executable)
-        self.assertIn("有新版本", self.run_check(launcher=True, PATH=path, OIL_NO_AUTO_UPDATE="1"))
+        self.assertIn("is available", self.run_check(launcher=True, PATH=path, OIL_NO_AUTO_UPDATE="1"))
         (self.bin / "python").unlink()
         self.assertIn("Version checks need Python 3", self.run_check(launcher=True, PATH=path, LANG="en_US.UTF-8"))
 
@@ -456,7 +456,7 @@ class CheckUpdateTest(unittest.TestCase):
         (self.skill / ".git").mkdir()
         self.assertEqual(self.run_check(launcher=True, PATH=path), "")
         (self.skill / ".git").rmdir()
-        self.assertIn("版本检查需要 Python 3", self.run_check(launcher=True, PATH=path))
+        self.assertIn("Update checks require Python 3", self.run_check(launcher=True, PATH=path))
 
     def test_silent_when_up_to_date_offline_disabled_or_in_a_checkout(self):
         self.set_latest("0.0.1", free=False)
@@ -471,17 +471,17 @@ class CheckUpdateTest(unittest.TestCase):
         self.login()
         out = self.run_check(OIL_DOWNLOAD_TIMEOUT="450", FAKE_NPX_FAIL="1",
                              FAKE_NPX_JSON='{"error":"download_timeout","message":"SECRET"}')
-        self.assertIn("安装包下载超时", out)
+        self.assertIn("Package download timed out", out)
         self.assertIn("OIL_UPDATE_TIMEOUT=900", out)
         self.assertIn("OIL_DOWNLOAD_TIMEOUT=600", out)
         self.assertNotIn("SECRET", out)
         seen = json.loads((self.tmp / "env.json").read_text(encoding="utf-8"))
         self.assertTrue(seen["OIL_DOWNLOAD_TIMEOUT"])
 
-        # 调整 OIL_DOWNLOAD_TIMEOUT 后，不等待冷却即可立即重试
-        self.assertIn("已自动更新", self.run_check(OIL_DOWNLOAD_TIMEOUT="600"))
+        # Changing OIL_DOWNLOAD_TIMEOUT allows an immediate retry without waiting for cooldown.
+        self.assertIn("updated automatically", self.run_check(OIL_DOWNLOAD_TIMEOUT="600"))
 
-        # 英文与子进程超时的处理
+        # English output and subprocess timeout handling.
         shutil.rmtree(self.tmp / "state", ignore_errors=True)
         (self.skill / "SKILL.md").write_text('---\nname: oil-ui-pro\nmetadata:\n  version: "0.10.0"\n---\n', encoding="utf-8")
         timed_out = self.run_check(LANG="en_US.UTF-8", OIL_UPDATE_TIMEOUT="50ms", FAKE_NPX_SLEEP="0.3")
@@ -489,16 +489,16 @@ class CheckUpdateTest(unittest.TestCase):
         self.assertIn("OIL_UPDATE_TIMEOUT=900", timed_out)
         self.assertIn("OIL_DOWNLOAD_TIMEOUT=600", timed_out)
 
-        # Windows (nt) 提示不拼接 POSIX 环境变量前缀语法
+        # Windows (nt) messages do not use POSIX environment-variable prefix syntax.
         import importlib.util
         spec = importlib.util.spec_from_file_location("check_update", SCRIPT)
         mod = importlib.util.module_from_spec(spec)
         assert spec and spec.loader
         spec.loader.exec_module(mod)
-        # LC_ALL / LC_MESSAGES 优先于 LANG，必须一起固定，否则结果取决于运行测试的终端语言。
+        # Locale variables must be fixed together so results do not depend on the test terminal's language.
         with mock.patch.dict(os.environ, {"LANG": "zh_CN.UTF-8", "LC_ALL": "", "LC_MESSAGES": ""}):
             zh_nt = mod.notice("oil-ui-pro", "0.10.0", "99.0.0", "", "download_timeout", platform_name="nt")
-            self.assertIn("请设置环境变量 OIL_UPDATE_TIMEOUT=900 与 OIL_DOWNLOAD_TIMEOUT=600", zh_nt)
+            self.assertIn("Set OIL_UPDATE_TIMEOUT=900 and OIL_DOWNLOAD_TIMEOUT=600", zh_nt)
             self.assertNotIn("OIL_DOWNLOAD_TIMEOUT=600 \"", zh_nt)
         with mock.patch.dict(os.environ, {"LANG": "en_US.UTF-8", "LC_ALL": "", "LC_MESSAGES": ""}):
             en_nt = mod.notice("oil-ui-pro", "0.10.0", "99.0.0", "", "download_timeout", platform_name="nt")

@@ -1,98 +1,98 @@
-# 工具
+# Tools
 
-本目录自带的程序不需要读源码，命令里的 `<skill>` 换成本 Skill 的安装目录。这里只写什么时候用和最常用的几条命令；全部选项、动作写法和输出文件见各自的 `--help`，写错时报错会给出照抄就能用的写法。
+You do not need to read the source of the programs included here. Replace `<skill>` in commands with this Skill's installation directory. This file covers when to use tools and the most common commands; see each tool's `--help` for all options, action syntax, and output files. Errors show corrected commands you can copy.
 
-需要生成文件时，先按 [任务工作区](workdir.md) 确定过程输出和各工具的命令目录。没有项目约定时用 `.oil-ui/<任务名>`；显式输出路径始终优先，截图和正式图片处理还有各自的 cwd 要求。
+Before generating files, use [Task workspace](workdir.md) to decide where process output goes and which directory each tool should run from. If the project has no convention, use `.oil-ui/<task-name>`. Explicit output paths always take precedence; screenshots and production image processing have their own working-directory requirements.
 
-任务已指定截图工具时照用；宿主提供下节列出的专用工具时用宿主的。其余情况用 `shoot.mjs` 取证：它起一个独立的临时浏览器，不碰用户的浏览器数据，并且带可读性检查，环境里的通用浏览器工具替代不了这一步。点击、填写、提交和刷新读回已经由 `--steps` 走过的，不再开第二个浏览器重跑；只有 `--steps` 表达不了的连续交互才加用通用浏览器。缺 Node 22 或没有可用的 Chrome、Chromium、Edge 时，再退回通用浏览器截图。
+Use the screenshot tool specified by the task, if any; use a dedicated host tool from the next section when available. Otherwise, use `shoot.mjs` for evidence: it starts an isolated temporary browser, does not touch the user's browser data, and includes readability checks that generic browser tools cannot replace. Do not use a second browser to repeat clicks, fills, submissions, or refresh/read-back already covered by `--steps`; use a generic browser only for continuous interactions `--steps` cannot express. Fall back to generic browser screenshots only when Node 22 or a usable Chrome, Chromium, or Edge is unavailable.
 
-## 宿主工具
+## Host tools
 
-宿主自带截图、素材、生图或对比页工具时，直接用宿主的，不运行本目录里对应的脚本，例如 DeepSeek Harness 的 `oil_ui_shoot`、`oil_ui_media`、`oil_ui_image`、`oil_ui_explorer`。本 Skill 里写的命令行参数对应工具里的同名字段，连字符改成驼峰：`--stitch` 对应 `stitch`，`--match-width` 对应 `matchWidth`；`--full` 对应 `fullPage`；多组 `--steps` 对应字符串数组 `steps`。宿主有状态工具（如 `oil_ui_skill_status`）时，生图来源和版本以它报告的为准，不另跑 `check_update` 脚本。
+When the host provides screenshot, asset, image-generation, or comparison-page tools, use those instead of the corresponding scripts here. Examples include DeepSeek Harness tools `oil_ui_shoot`, `oil_ui_media`, `oil_ui_image`, and `oil_ui_explorer`. Map this Skill's command-line options to fields with the same name, using camelCase instead of hyphens: `--stitch` maps to `stitch`, `--match-width` to `matchWidth`, `--full` to `fullPage`, and repeated `--steps` options to a string array named `steps`. If the host provides a status tool such as `oil_ui_skill_status`, use its reported image-generation source and version; do not also run `check_update`.
 
-## 截图和录屏
+## Screenshots and recordings
 
-### 什么时候截，截多少
+### When and how much to capture
 
-截图分两种用途，不要混在一起：
+Screenshots serve two different purposes; keep them separate:
 
-- **看一眼**：改完一批，想看效果。只截当前这一屏，一条命令。把一批改动攒在一起改完再截，不是每改一处截一次；页面没有变，就不重复截。
-- **取证**：送评审或交付前保留标准视口图。跨设备响应式任务用 `--size desktop,mobile`（1440×900、390×844）；明确只做手机或桌面时只取那一端。按需带一两个代表交互态，用 `--steps` 走真实操作；页面本来就读查询参数时才用 `--states`，不为截图给页面加 `?state=` 路由。长页才加 `--full`（`fullPage: true`）；页面不适合截整页时工具会提示，照提示改截视口。比较状态加 `--sheet`，遮字加 `--mask`；方向预览每个只截首屏。
+- **Quick look**: After a batch of changes, capture the current viewport with one command. Do not capture after every individual change; if the page has not changed, do not capture it again.
+- **Evidence**: Keep standard viewport screenshots before review or delivery. For responsive work across devices, use `--size desktop,mobile` (1440×900 and 390×844). If only mobile or desktop is in scope, capture that device only. Add one or two representative interaction states as needed using `--steps`; use `--states` only when the page already reads query parameters, and do not add a `?state=` route just for screenshots. Use `--full` (`fullPage: true`) only for long pages. If a full-page capture is unsuitable, follow the tool's suggestion and capture the viewport. Use `--sheet` to compare states and `--mask` to hide text; for direction previews, capture only the hero of each.
 
-动效默认用 `--frames` 生成带时间的序列图，或让评审者打开页面直接操作。只有确实要判断正常速度下的手感、且评审能播放视频时才用 `--record`，不为交付而录屏。确实需要整套证据时用 `--evidence --frames <帧数>`；满足上述录屏条件才加 `--record`。
+For motion, use `--frames` by default to create a timed sequence image or let the reviewer operate the page directly. Use `--record` only when normal-speed feel must be judged and the reviewer can play video; do not record just for delivery. When a full evidence set is genuinely needed, use `--evidence --frames <count>` and add `--record` only when the recording conditions above are met.
 
-每一轮评审只重新取这一轮改动影响到的证据。没有动过的状态和动效，沿用上一轮的文件，交接时注明哪些是沿用的；拿不准有没有被影响到，例如改了共享样式，就重取那一项。评审者只提出扩大覆盖、却说不清哪条判断缺少依据时，不补图也不加一轮。
+For each review round, recapture only evidence affected by the current changes. Reuse files from the previous round for unchanged states and motion, noting which ones were reused. If unsure whether something was affected—for example, a shared style changed—recapture it. Do not add screenshots or another review round when a reviewer asks for broader coverage without identifying an unsupported conclusion.
 
-### 常用命令
+### Common commands
 
-跨端响应式页面：
+Responsive page across devices:
 
 ```text
 node <skill>/scripts/shoot.mjs index.html --size desktop,mobile --out shots
 ```
 
-| 要什么 | 加上 |
+| Need | Add |
 | --- | --- |
-| 按任务设备取标准视口 | 跨端用 `index.html --size desktop,mobile --out shots`；单端用 `--size mobile` 或 `--size desktop`（省略尺寸默认手机；只看整体可加 `--thumb`） |
-| 一次截完多个候选并出并排图 | 直接传候选目录（如 `explore`）或多个 HTML 文件，同一次浏览器会话截完并自动出 `sheet.png` |
-| 只看改过的局部组件或区域 | `--selector ".card"`，自动滚入视口并只截该元素区域 |
-| 页面本来就用 URL 参数切视图 | `index.html --param tab --states queue,points --out shots`，如 `?tab=points` |
-| 一次取多个交互态并命名 | `--steps "open: click .open" --steps "submit: click .open; fill #name 内容; click .submit" --out shots`；各组重新打开页面，组内写全入口步骤 |
-| 需要核对长页滚动动效 | `--frames 8 --steps "scroll 600; scroll 600; scroll 600"`，按页面长度多写几步；录屏条件见上文 |
-| 给用户指出问题：在元素上画框、标编号 | `--mark "1=.page-head .btn; 2=.toggle-row"` |
-| 看清一段过渡 | `--frames 8 --steps "click .open"`，只出带时间的序列图；录屏条件见上文 |
-| 把几张图拼成一张对比图，不需要页面 | `--stitch a.png --label 修改前 --stitch b.png --label 修改后` |
-| 按共有元素统一比例并裁同一区域 | `--stitch a.png --match-width 240 --stitch b.png --match-width 300 --crop "0,0,800,600"`；以首图元素宽为准，裁切坐标在统一比例后；已知倍数时各图改用 `--scale`，完整写法见 `--help` |
+| Standard viewport for task devices | Across devices: `index.html --size desktop,mobile --out shots`; single device: `--size mobile` or `--size desktop` (mobile is the default; add `--thumb` for a quick overview). |
+| Capture several candidates and create a comparison sheet | Pass a candidate directory (such as `explore`) or multiple HTML files; one browser session captures them and creates `sheet.png`. |
+| Inspect only a changed component or region | `--selector ".card"` scrolls the element into view and captures only that region. |
+| The page already uses a URL parameter to switch views | `index.html --param tab --states queue,points --out shots`, such as `?tab=points`. |
+| Capture and name several interaction states | `--steps "open: click .open" --steps "submit: click .open; fill #name value; click .submit" --out shots`; each group opens the page again, so include the complete entry steps in each group. |
+| Check scroll motion on a long page | `--frames 8 --steps "scroll 600; scroll 600; scroll 600"`; add steps based on page length. See recording conditions above. |
+| Point out an issue to the user by marking elements | `--mark "1=.page-head .btn; 2=.toggle-row"`. |
+| Inspect a transition | `--frames 8 --steps "click .open"` creates only a timed sequence image. See recording conditions above. |
+| Combine screenshots for comparison without opening a page | `--stitch a.png --label Before --stitch b.png --label After`. |
+| Normalize scale by a shared element and crop the same area | `--stitch a.png --match-width 240 --stitch b.png --match-width 300 --crop "0,0,800,600"`; the first image defines the shared element width and crop coordinates apply after normalization. If scale factors are known, use `--scale` for each image. See `--help` for full syntax. |
 
-用真实视图或命名动作组合批，生成具名 PNG 和一份 `report.json`，避免分次输出的 `index-2.png` 等编号碰撞，不另写报告合并脚本；两者合用时，每个视图都会执行每组动作。
+Batch captures by combining real views or named action groups. This generates named PNGs and one `report.json`, avoiding numbered filename collisions such as `index-2.png` from separate runs. Do not write a separate report-merging script. When combined, every action group runs for every view.
 
-交互从真实入口走到结果：保存后刷新或重新进入读回，失败后恢复到可重试状态；留对应截图或操作记录，不能执行就写明未验证，浏览器分工沿用开头。完整动作与输出见 `node <skill>/scripts/shoot.mjs --help`；拿不准先加 `--dry-run`，不启动浏览器。超时自动放宽时限重跑一次，仍失败按报错命令重跑。
+Exercise interactions from the real entry point through to the result: after saving, refresh or re-enter and read the saved value; after failure, recover to a retryable state. Keep screenshots or an operation log. If something cannot be executed, state that it was not verified. Follow the browser division described above. See `node <skill>/scripts/shoot.mjs --help` for all actions and outputs. If uncertain, add `--dry-run` to avoid starting a browser. On timeout, retry once with a longer limit; if it still fails, use the command shown in the error.
 
-本地相对路径和 `file:///` 地址都保留查询参数与锚点，例如 `"index.html?season=summer#top" --query "lang=zh" --states idle,done`。文件解析、`--root` 边界检查与输出文件名只使用纯路径。合并时先保留地址参数，再由 `--query` 覆盖同名参数（重复值全部保留），最后由 `--states` 覆盖状态参数；其他参数与锚点保留。地址含 `?`、`&` 或 `#` 时给整个地址加引号。
+Local relative paths and `file:///` addresses preserve query parameters and anchors, for example `"index.html?season=summer#top" --query "lang=en" --states idle,done`. File resolution, `--root` boundary checks, and output filenames use only the plain path. When merging, keep address parameters first, let `--query` override same-named parameters (preserving all repeated values), and let `--states` override the state parameter last. Keep other parameters and anchors. Quote the entire address when it contains `?`, `&`, or `#`.
 
-### 检索和下载真实素材
+### Search and download real assets
 
-在项目工作目录运行，后续命令也在同一目录，搜索结果的编号才接得上：
+Run this from the project working directory and keep subsequent commands in the same directory so search-result IDs remain valid:
 
 ```text
-node <skill>/scripts/curate-media.mjs search "<关键词>" --kind texture --limit 6 --sheet --dir candidates
-node <skill>/scripts/curate-media.mjs search "<一组词> | <另一组词>" --sheet --dir candidates
+node <skill>/scripts/curate-media.mjs search "<keyword>" --kind texture --limit 6 --sheet --dir candidates
+node <skill>/scripts/curate-media.mjs search "<one set of terms> | <another set of terms>" --sheet --dir candidates
 node <skill>/scripts/curate-media.mjs preview V1,T2 --sheet --dir candidates
 node <skill>/scripts/curate-media.mjs fetch C1,T2 --dir assets --sheet
-node <skill>/scripts/curate-media.mjs fetch V3 --dir <不上线的参考图目录>
+node <skill>/scripts/curate-media.mjs fetch V3 --dir <offline-reference-image-directory>
 node <skill>/scripts/curate-media.mjs fetch T2 --maps all --resolution 1k --dir assets
 ```
 
-`--kind` 支持 `all|texture|design|photo|blueprint|map|plate|science|video`。信源包括材质库、欧美与日本的博物馆和图书馆馆藏、NASA，各类别对应哪些信源见 `--help`。`all` 交错取各信源；用 `|` 可一次搜几组词。关键词多用英文，东亚题材可直接用中日文，简体搜不到时换繁体或日文写法。
+`--kind` supports `all|texture|design|photo|blueprint|map|plate|science|video`. Sources include material libraries, museum and library collections in Europe, the Americas, and Japan, and NASA; see `--help` for sources by category. `all` interleaves results from sources. Use `|` to search multiple term groups. Prefer English keywords; use Chinese or Japanese for East Asian subjects, and try traditional Chinese or Japanese if simplified Chinese returns no results.
 
-结果存入 `.curate-cache.json`，编号跨次搜索保留。每项 `use` 说明用途：`page` 可放进页面（CC BY/BY-SA 要署名），`check` 先看来源页，`reference` 不能放进页面；`--use page` 只留第一种。
+Results are saved in `.curate-cache.json`, and IDs persist across searches. Each `use` value describes permitted use: `page` may be used in a page (CC BY/BY-SA requires attribution), `check` requires reviewing the source page, and `reference` cannot be used in a page. `--use page` retains only the first type.
 
-`search --sheet` 和 `preview` 出带编号、用途和原图尺寸的联系表 PNG，直接读这张图挑选，不要只看标题；同时给每项算 `look`（四边色、是否浅色纸底、哪些区域干净可压字等），并出 HTML 联系表。`fetch --sheet` 出本地联系表并检查真实宽高、完整解码；视频自动截首帧 poster。
+`search --sheet` and `preview` produce a contact-sheet PNG showing IDs, usage, and source dimensions. Choose from the image, not just the titles. Each item also gets a `look` analysis (edge colors, whether it has a light paper background, which areas are clear enough for text, etc.) and an HTML contact sheet. `fetch --sheet` produces a local contact sheet and verifies actual dimensions and full decoding. Videos automatically get a first-frame poster.
 
-贴图默认下载 1k Diffuse，`--maps all` 拉取 Diffuse、Roughness、OpenGL Normal JPG 并校验大小与 MD5；使用与许可见 [配图](media.md#真实贴图与科学工程素材)。下载及 poster 自动写入同目录 `SOURCES.md`，兼容 `fetch "<URL>" --out assets/<文件名> --note "来源说明"`。全部选项见 `node <skill>/scripts/curate-media.mjs --help`。
+Textures default to a 1k Diffuse download. `--maps all` retrieves Diffuse, Roughness, and OpenGL Normal JPGs and validates size and MD5. See [Media](media.md#real-textures-and-scientific-engineering-assets) for use and licensing. Downloads and posters are recorded in `SOURCES.md` in the same directory. For compatibility, use `fetch "<URL>" --out assets/<filename> --note "source note"`. See `node <skill>/scripts/curate-media.mjs --help` for all options.
 
-### 看结果
+### Review results
 
-交给评审前先自己看一眼：默认状态是不是已经加载完，遮字版有没有把图形也一起盖掉。证据有错先重截，再交给评审。汇总里提示录屏或序列图和截图不一致时，静止的终态以截图为准，再单独查看那一段操作或补序列图核对过渡。序列图能判断状态与变化，不能据此宣称正常速度下的手感已验证。画面是空的 WebGL 截图不能当证据。
+Inspect the evidence before sending it to a reviewer: is the default state fully loaded, and did the text mask also cover the graphics? Recapture incorrect evidence before review. If a report says a recording or sequence image does not match the screenshot, treat the screenshot as authoritative for the static end state, then inspect the operation or add a sequence image to verify the transition. A sequence image can show states and changes, but cannot establish normal-speed feel. A blank WebGL screenshot is not evidence.
 
-截图和取证优先用这里的截图工具。确实要自己写浏览器脚本（例如 Puppeteer 或 Playwright）时，启动参数加 `--use-mock-keychain --password-store=basic`，并用临时的用户数据目录；否则在 macOS 上会反复弹出钥匙串授权窗口，打断用户。
+Prefer the screenshot tool here for captures and evidence. If you must write a browser script yourself (such as Puppeteer or Playwright), launch with `--use-mock-keychain --password-store=basic` and a temporary user-data directory; otherwise macOS may repeatedly show Keychain authorization prompts and interrupt the user.
 
-标准截图写入 `report.json.lint` 的提示（`--thumb` 跳过），逐条改掉：
+Standard captures write findings to `report.json.lint` (`--thumb` skips these checks). Fix each finding:
 
-- **文字对比度不达标**：14px 以下的小字和输入框占位文字 <4.5:1，其他文字和有值的文本控件 <3:1，大字 <2.5:1。真实底色含伪元素底板；图片/视频/canvas/背景图/渐变不明则跳过。
-- **文字小于 11px**：可见文字 ≥2 字符及启用态文本控件；sup/sub、SVG、transform 缩略容器除外。字号 ≤0px 或普通文字无面积，跳过小字/对比度；隐藏/禁用/非文本输入控件不查。
-- **多行正文行高过紧**：正文含中文 ≥30 字，否则 ≥60 字符，且高 ≥1.8 行；行高中文 <1.4 倍字号、英文 <1.3 倍时提示。
-- **首屏有内容停在透明状态**：出场动画可能未触发。
-- **手机上输入框字号小于 16px**：视口宽不超过 480px 时，启用态文本控件字号 <16px，聚焦时 iOS 会自动放大页面。
-- **用边框分组过多**：首屏有 4 块以上各自加框的卡片，或一块加框的卡片里又有 2 个以上加框的小块（不算输入框、表格、图片和浮层）。先用留白、对齐、字号和底色分组，框只留给可点的整块卡片、输入框和需要浮起的面板。
-- **弹窗的操作按钮不在视口内**：打开着的弹窗里有表单或输入控件，而它的提交按钮或最后一个按钮在视口外、或被弹窗内部的滚动区裁掉，要滚动才够得着。带 `--steps` 把弹窗打开再截才查得到。
+- **Text contrast below target**: Small text under 14px and input placeholders must reach 4.5:1; other text and filled text controls, 3:1; large text, 2.5:1. Use the real background including pseudo-element surfaces; skip when images, video, canvas, background images, or gradients make it indeterminate.
+- **Text below 11px**: Check visible text of at least two characters and enabled text controls; exclude sup/sub, SVG, and transform-scaled containers. Skip tiny-text/contrast checks when font size is ≤0px or ordinary text has no area. Do not check hidden/disabled controls or non-text inputs.
+- **Tight body line height**: Check paragraphs with at least 30 Chinese characters or 60 other characters and at least 1.8 lines. Flag line height below 1.4 times font size for Chinese or 1.3 times for English.
+- **Visible first-screen content remains transparent**: An entrance animation may not have triggered.
+- **Mobile input type below 16px**: At viewport widths up to 480px, enabled text controls below 16px may cause iOS to zoom when focused.
+- **Too many bordered groups**: The hero has four or more individually bordered cards, or a bordered card contains at least two more bordered blocks (excluding inputs, tables, images, and overlays). Group with whitespace, alignment, type size, and background first; reserve borders for clickable cards, inputs, and raised panels.
+- **Dialog action is outside the viewport**: An open dialog contains a form or input, but its submit or last button is outside the viewport or clipped by the dialog's internal scroller. Use `--steps` to open the dialog before capture.
 
-根宽 >视口+2px 且 html/body 均非 `overflow-x:hidden/clip` 时，`issues` 单报“横向溢出：页面宽 Xpx，视口 Ypx”及最多 3 个可见越界元素/超出 px；裁切出血、未撑宽根文档的局部轮播除外。
+When root width exceeds viewport width by more than 2px and neither `html` nor `body` has `overflow-x:hidden/clip`, `issues` reports “Horizontal overflow: page width Xpx, viewport Ypx” and up to three visible overflowing elements with their excess pixels. Excludes intentional clipped bleed and local carousels that do not widen the root document.
 
-清零后仍看截图；401/404 等非画面问题记入交付，不改业务代码。
+After findings are cleared, inspect screenshots anyway. Record non-visual issues such as 401/404 in delivery notes instead of changing business code.
 
-## 写可操作的小样
+## Build operable mockups
 
-方向探索阶段的首屏不做交互，用不到这一节；选定方向后做完整页面时再用。存量项目优先沿用已安装的组件库、图标库、样式体系与技术栈。新建项目按用户约束、技术栈和主要交互选择组件基础，原生控件、轻量基础组件或完整组件库均可，不强制引入完整库；已有工程或交付约定优先于下面的独立 HTML 小样做法。
+Do not add interactions to hero mockups during direction exploration; this section applies when building a full page after a direction is selected. In an existing project, prefer its installed component library, icon library, styles, and stack. In a new project, choose native controls, lightweight base components, or a complete library according to user constraints, stack, and primary interactions; a full library is not required. Existing project and delivery conventions take precedence over the standalone HTML mockup approach below.
 
-独立小样不额外引入构建链，用原生脚本或轻量库实现真实的筛选、切换与详情交互。正式入口 HTML 的本地依赖放到同目录的 `vendor/` 再引用，过程小样及其依赖才放任务目录。
+Standalone mockups should not add a build system; implement real filtering, switching, and detail interactions with native scripts or a lightweight library. Put local dependencies for the formal entry HTML in a sibling `vendor/` directory. Keep process mockups and their dependencies in the task directory.

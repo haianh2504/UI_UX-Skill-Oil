@@ -1,16 +1,16 @@
-# 风格对比页
+# Style comparison page
 
-把几个候选放在同一页里并排比较，由用户挑选。用户可以并排或单张查看、按实际尺寸看、选定并复制方向。对比页的外壳只负责比较和挑选，不带风格倾向，也不作为候选的参考。
+Place several candidates on one page for side-by-side comparison and let the user choose. The user can compare them side by side or individually, view them at actual size, select one, and copy its direction. The comparison-page shell exists only for comparison and selection: it should have no stylistic preference and must not serve as a design reference for the candidates.
 
-几个候选的核心内容、主要动作和目标用户保持一致，变的是构图、信息怎么组织、字体的气质、色彩关系、疏密和用图的方式。放几个候选，看用户要几个、真正有差别的有几个；不复制整个产品来凑数。
+Keep the candidates' core content, primary action, and target user consistent. Vary composition, information organization, typographic character, color relationships, density, and image treatment. Create as many candidates as the user requests, ensuring each is meaningfully different; do not duplicate the full product to pad the set.
 
-## 准备输入
+## Prepare inputs
 
-一轮只生成一个对比页。候选能跑就用真实页面：单独写的 HTML 小样直接嵌入，项目里的方案用本机地址，拿不到可运行的页面时才用截图。每个方案一个画面：存量项目选入口或差别最大的那一步，整站方案只放代表页。
+Generate one comparison page per round. Use real pages whenever candidates can run: embed standalone HTML mockups directly and use local URLs for project pages. Use screenshots only when a runnable page is unavailable. Show one view per direction: for an existing project, choose the entry point or the step with the greatest difference; for a site-wide proposal, show only representative pages.
 
-把候选 HTML 放进一个目录后传目录，也可以直接传几个 HTML 文件。显示名取 `<title>`，没有标题时取文件名。同目录有 `manifest.json` 时会读取它补充方向信息；没有 manifest 也能生成。
+Put candidate HTML files in one directory and pass that directory, or pass several HTML files directly. Display names come from `<title>` or, if absent, the filename. If the directory contains `manifest.json`, it will provide additional direction details; generation also works without a manifest.
 
-最小的 `manifest.json`：
+Minimal `manifest.json`:
 
 ```json
 {
@@ -21,29 +21,29 @@
 }
 ```
 
-| 特殊情况 | 在 manifest 里加 |
+| Case | Add to the manifest |
 | --- | --- |
-| 固定画布的界面 | 顶层或候选里加 `"nativeViewport": "宽x高"` |
-| 自己写的可操作小样 | 候选加 `"interactive": true` |
-| 需要启动服务才能看的页面 | 候选加 `"kind": "url"` 和本机 `url`；顶层可加 `serve` 启动说明 |
-| 改动已有页面 | 把现状也放进来，并加 `"baseline": true` |
-| 只有截图 | 候选加 `"kind": "image"`，`source` 指向截图 |
-| 附带完整风格目录入口 | 顶层加 `"catalog"`（本地 HTML 路径或 `https://` 地址；图片候选同级存在 `catalog.html` 时自动识别，设 `false` 关闭） |
+| Fixed-canvas interface | Add `"nativeViewport": "widthxheight"` at the top level or to a candidate. |
+| Custom operable mockup | Add `"interactive": true` to the candidate. |
+| Page that requires a running server | Add `"kind": "url"` and a local `url` to the candidate; optionally add a top-level `serve` command. |
+| Change to an existing page | Include the current version and add `"baseline": true`. |
+| Screenshot only | Add `"kind": "image"` to the candidate and set `source` to the screenshot. |
+| Include a full style-catalog entry point | Add top-level `"catalog"` (a local HTML path or an `https://` URL). If `catalog.html` is beside image candidates, it is detected automatically; set it to `false` to disable. |
 
-HTML 和图片候选只需填写 `source`；本机地址候选按上表填写 `url`。候选来自方向卡时，每个候选再填 `name`、`concept`（北极星那一句）、`typography`、`palette`（色值数组）和 `traits`，对比页把它们和画面一起展示，用户靠这些挑选；省略的项不显示。其他字段写法见生成器的 `--help`。
+HTML and image candidates need only a `source`; for local URL candidates, set `url` as shown above. For candidates based on direction cards, also provide `name`, `concept` (the one-line north star), `typography`, `palette` (an array of color values), and `traits`. The comparison page displays these with the visuals to help the user choose. Omitted fields are hidden. See the generator's `--help` for other fields.
 
-## 生成和打开
+## Generate and open
 
 ```text
-python3 <skill>/scripts/build_explorer.py <候选目录>
+python3 <skill>/scripts/build_explorer.py <candidate-directory>
 ```
 
-也可以传多个 HTML 文件，或传 `manifest.json`。没有 `python3` 命令时换成 `python` 或 `py -3`。对比页默认生成在输入旁边，文件名是 `style-explorer.html`。修改候选后，要加 `--force` 重新生成，否则打开的还是旧画面。生成器会把要改的地方一次列出来。运行不了生成器时，把候选留给用户直接看，说明对比页还没有组装，不临时另写一套工具。
+You can also pass multiple HTML files or a `manifest.json`. If `python3` is unavailable, use `python` or `py -3`. The comparison page is generated beside the inputs by default as `style-explorer.html`. After changing candidates, regenerate with `--force`; otherwise the old page will still open. The generator reports all input issues at once. If it cannot run, leave the candidates for the user to inspect and state that the comparison page was not assembled; do not write a replacement tool on the fly.
 
-有本机地址候选时，交付时让开发服务器开着。用户之后说“打开对比页”：读 manifest 里的 `serve`，在 `cwd` 里后台运行 `command`，等 `url` 能访问了再打开对比页。
+When candidates use local URLs, leave the development server running at delivery. If the user later says “open the comparison page,” read `serve` from the manifest, run `command` in `cwd` in the background, wait until `url` responds, and then open the comparison page.
 
-## 记录选择
+## Record the selection
 
-用户点“选择”会复制一句话，例如“<轮次>：选 03 <方向名>”。用户粘贴它或直接说出选择后，按轮次和编号对照当前 manifest，确认是这一轮的，把选择和备注更新到设计说明，再回到生成这个对比页的流程接着做。对比页不会写回任何文件，也不会自动给 Agent 发消息。
+Clicking “Select” copies a line such as “<round>: choose 03 <direction name>.” After the user pastes it or states their choice, match its round and number against the current manifest to confirm it belongs to this round. Add the choice and notes to the design document, then resume the workflow that generated the comparison page. The page does not write to any files or send a message to the Agent automatically.
 
-交付前对候选目录跑一次 `node <skill>/scripts/shoot.mjs <manifest 所在目录> --size desktop --thumb --out shots/explore`（一次出齐各候选缩略图与并排总览图 `sheet.png`）核对候选：每张画面和 manifest 里写的页面、状态、视口一致，中文字体真实渲染出来了。判断文字大小和细节时用单张查看的“实际尺寸 100%”，适应窗口的缩小图不能当作可读性通过。对比页本身的功能由 Skill 自带的测试保证，任务里不验证、不读模板源码。
+Before delivery, run `node <skill>/scripts/shoot.mjs <manifest directory> --size desktop --thumb --out shots/explore` once for the candidate directory. This produces all candidate thumbnails and a side-by-side `sheet.png`. Check that each image matches the page, state, and viewport in the manifest, and that fonts render correctly. To assess text size and detail, inspect individual images at “Actual size 100%”; a scaled-to-window thumbnail does not establish readability. The Skill's own tests cover the comparison page's functionality, so do not validate it in the task or read the template source.

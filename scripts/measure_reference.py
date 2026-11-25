@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""采样 UI 设计参考图的真实色板、版式比例与局部图像资产；支持 JSON 清单或命令行直接采样。"""
+"""Sample actual colors, layout proportions, and local image assets from UI design references using a JSON manifest or direct CLI arguments."""
 from __future__ import annotations
 
 import argparse
@@ -27,23 +27,23 @@ except ImportError:
     Image = None
     ImageFilter = None
 
-HELP_EXAMPLES = """常用命令：
-  # 1) 命令行直接采样色值与版式比例（无需手写 JSON 清单）
+HELP_EXAMPLES = """Common commands:
+  # 1) Sample colors and layout proportions directly from the CLI (no JSON manifest needed)
   python3 <skill>/scripts/measure_reference.py design.png \\
     --color bg=40,20,80,30 --color cta=1180,920,160,40 \\
     --box col1=48,176,464,696 --css-width 1440
 
-  # 2) 从生成的 UI 设计图中裁切局部插画/纹理资产（可选纯白或色度键去底）
+  # 2) Crop local illustration/texture assets from generated UI designs (optionally remove white or chroma-key backgrounds)
   python3 <skill>/scripts/measure_reference.py design.png \\
     --extract oil_frame=548,348,440,428 --out-dir assets/extracted
 
-  # 3) 使用 manifest.json 批量测量并生成带标注框的 annotations.svg
+  # 3) Batch-measure with manifest.json and generate annotations.svg with labeled boxes
   python3 <skill>/scripts/measure_reference.py --manifest manifest.json --out-dir measured/
 """
 
 
 class SimpleRGBAImage:
-    """无 Pillow 环境下的纯标准库 8-bit PNG 读写回退。"""
+    """Standard-library fallback for reading/writing 8-bit PNG files without Pillow."""
 
     def __init__(self, width: int, height: int, pixels: list[tuple[int, int, int, int]]):
         self.width = width
@@ -54,7 +54,7 @@ class SimpleRGBAImage:
     @classmethod
     def open_bytes(cls, data: bytes) -> "SimpleRGBAImage":
         if data[:8] != b"\x89PNG\r\n\x1a\n":
-            raise ValueError("当前环境未安装 Pillow，仅支持读取 PNG；请提供 PNG 或安装 Pillow")
+            raise ValueError("Pillow is not installed; only PNG is supported in this environment. Provide a PNG or install Pillow.")
         pos = 8
         width = height = bit_depth = color_type = interlace = None
         idat = bytearray()
@@ -79,7 +79,7 @@ class SimpleRGBAImage:
             elif chunk_type == b"IEND":
                 break
         if not width or not height or bit_depth != 8 or interlace != 0 or color_type not in (0, 2, 3, 4, 6):
-            raise ValueError("PNG 格式超出纯标准库解码范围；请使用标准 8-bit 非交错 PNG")
+            raise ValueError("PNG format exceeds the standard-library decoder's limits; use a standard 8-bit, non-interlaced PNG.")
         channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[color_type]
         bpp = channels
         stride = width * bpp
@@ -202,7 +202,7 @@ def apply_alpha_cleanup(
     if key_color:
         cleaned = key_color.strip().lstrip("#")
         if len(cleaned) != 6:
-            raise ValueError("key_color 必须是 6 位十六进制色值，如 #00FF00")
+            raise ValueError("key_color must be a 6-digit hexadecimal color, such as #00FF00")
         kr, kg, kb = int(cleaned[0:2], 16), int(cleaned[2:4], 16), int(cleaned[4:6], 16)
     updated: list[tuple[int, int, int, int]] = []
     for red, green, blue, alpha in raw:
@@ -233,22 +233,22 @@ def apply_alpha_cleanup(
 
 def positive(value, name):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
-        raise ValueError(f"{name} 必须是有限正数")
+        raise ValueError(f"{name} must be a finite positive number")
     return value
 
 
 def integer(value, name):
     if isinstance(value, bool) or not isinstance(value, int):
-        raise ValueError(f"{name} 必须是整数")
+        raise ValueError(f"{name} must be an integer")
     return value
 
 
 def box_checked(box, size):
     if not isinstance(box, list) or len(box) != 4:
-        raise ValueError("box 必须为 [x,y,width,height]")
-    x, y, w, h = [integer(v, "box 坐标") for v in box]
+        raise ValueError("box must be [x,y,width,height]")
+    x, y, w, h = [integer(v, "box coordinates") for v in box]
     if min(x, y) < 0 or min(w, h) <= 0 or x + w > size[0] or y + h > size[1]:
-        raise ValueError(f"标注 {box} 越界或面积无效（原图尺寸 {size[0]}x{size[1]}）；不自动裁短")
+        raise ValueError(f"Annotation {box} is out of bounds or has an invalid area (source size {size[0]}x{size[1]}); boxes are not clipped automatically")
     return x, y, w, h
 
 
@@ -273,7 +273,7 @@ def measure_data(
 ) -> dict:
     source = (base_dir / data["reference"]).resolve()
     if not source.is_file():
-        raise ValueError(f"参考图不存在：{source}")
+        raise ValueError(f"Reference image not found: {source}")
     im = load_rgba(source)
     css_width = data.get("css_viewport_width")
     factor = positive(css_width, "css_viewport_width") / im.width if css_width is not None else None
@@ -283,7 +283,7 @@ def measure_data(
     def take_name(item):
         name = item["name"]
         if not isinstance(name, str) or not name.strip() or name in names:
-            raise ValueError("标注名称必须非空且唯一")
+            raise ValueError("Annotation names must be nonempty and unique")
         names.add(name)
         return name
 
@@ -292,12 +292,12 @@ def measure_data(
         name = take_name(item)
         kind = item.get("kind", "box")
         if kind not in ("box", "color", "extract"):
-            raise ValueError("kind 只支持 box、color 或 extract")
+            raise ValueError("kind must be box, color, or extract")
         x, y, w, h = box_checked(item["box"], im.size)
         default_btype = "sample" if kind == "color" else "element"
         box_type = item.get("box_type", default_btype)
         if box_type not in ("element", "ink", "sample") or (kind == "color" and box_type != "sample"):
-            raise ValueError("box_type 必须为 element、ink 或 sample；颜色区只能为 sample")
+            raise ValueError("box_type must be element, ink, or sample; color regions must use sample")
         region = {
             "name": name,
             "kind": kind,
@@ -309,7 +309,7 @@ def measure_data(
                 round(w / im.width, 6),
                 round(h / im.height, 6),
             ],
-            "boundary_evidence": "Agent 选择的标注范围，用于提取比例与色板，不作为固定像素死锁",
+            "boundary_evidence": "Region selected by the Agent to extract proportions and colors; not a fixed pixel lock",
         }
         if factor is not None:
             region["css_box"] = [round(v * factor, 3) for v in [x, y, w, h]]
@@ -318,18 +318,18 @@ def measure_data(
         region["dom_comparable"] = box_type == "element"
         if "group" in item:
             if box_type != "element":
-                raise ValueError("重复网格只接受元素框，不能混用字形框或采样框")
+                raise ValueError("Repeated grids accept element boxes only; glyph and sample boxes cannot be mixed")
             if not isinstance(item["group"], str) or not item["group"].strip():
-                raise ValueError("group 必须是非空字符串")
+                raise ValueError("group must be a nonempty string")
             region["group"] = item["group"]
         if kind == "color":
             inset = integer(item.get("inset", 0), "inset")
             if inset < 0 or inset * 2 >= min(w, h):
-                raise ValueError("inset 使采样区域无效")
+                raise ValueError("inset makes the sample region invalid")
             crop = im.crop((x + inset, y + inset, x + w - inset, y + h - inset))
             pixels = get_opaque_pixels(crop)
             if not pixels:
-                raise ValueError(f"{name} 没有不透明的颜色样本")
+                raise ValueError(f"{name} contains no opaque color samples")
             channels = [distribution([p[c] for p in pixels]) for c in range(3)]
             rgb = [round(c["median"]) for c in channels]
             region["color"] = {
@@ -339,7 +339,7 @@ def measure_data(
                 "excluded_nonopaque": crop.width * crop.height - len(pixels),
                 "sample_box": [x + inset, y + inset, w - inset * 2, h - inset * 2],
                 "max_channel_p90_minus_p10": round(max(c["p90"] - c["p10"] for c in channels), 3),
-                "meaning": "局部像素中位数统计，用于提取 CSS 变量色值",
+                "meaning": "Local pixel median statistics for extracting CSS variable colors",
             }
         if kind == "extract" or item.get("extract"):
             crop = im.crop((x, y, x + w, y + h))
@@ -362,7 +362,7 @@ def measure_data(
     for name in sorted({r["group"] for r in regions if "group" in r}):
         members = sorted([r for r in regions if r.get("group") == name], key=lambda r: r["box"][0])
         if len(members) < 2:
-            raise ValueError("重复网格至少需要两个标注")
+            raise ValueError("Repeated grids require at least two annotations")
         gaps = [b["box"][0] - (a["box"][0] + a["box"][2]) for a, b in zip(members, members[1:])]
         groups.append(
             {
@@ -374,7 +374,7 @@ def measure_data(
                 "median_gap": median(gaps),
                 "y_spread": max(r["box"][1] for r in members) - min(r["box"][1] for r in members),
                 "width_spread": max(r["box"][2] for r in members) - min(r["box"][2] for r in members),
-                "meaning": "横向重复结构的统计参考",
+                "meaning": "Statistical reference for horizontally repeated structures",
             }
         )
 
@@ -386,7 +386,7 @@ def measure_data(
         spread = integer(spec["max_channel_spread"], "max_channel_spread")
         run_min = integer(spec.get("min_run", 1), "min_run")
         if not 0 <= floor <= 255 or not 0 <= spread <= 255 or run_min < 1:
-            raise ValueError("扫描阈值无效")
+            raise ValueError("Invalid scan threshold")
         runs = []
         start = None
         for yy in range(y, y + h + 1):
@@ -403,10 +403,10 @@ def measure_data(
                 if yy - start >= run_min:
                     runs.append({"y_start": start, "y_end_exclusive": yy, "height": yy - start})
                 start = None
-        scans.append({"name": name, "configuration": spec, "runs": runs, "meaning": "满足给定颜色阈值的连续像素段"})
+        scans.append({"name": name, "configuration": spec, "runs": runs, "meaning": "Contiguous pixel runs meeting the specified color threshold"})
 
     if not regions and not scans:
-        raise ValueError("至少提供一个区域或扫描")
+        raise ValueError("Provide at least one region or scan")
 
     result = {
         "source": str(source),
@@ -415,7 +415,7 @@ def measure_data(
         "css_mapping": {
             "assumed_viewport_width": css_width,
             "css_per_image_pixel": factor,
-            "meaning": "比例换算参考，响应式实现应采用 Grid / Flexbox 而非固定像素定位",
+            "meaning": "Reference for proportion conversion; responsive implementations should use Grid/Flexbox instead of fixed pixel positioning",
         },
         "regions": regions,
         "groups": groups,
@@ -461,11 +461,11 @@ def measure(manifest_path: Path, out: Path) -> dict:
 
 def parse_spec(spec: str, kind: str, extra: dict | None = None) -> dict:
     if "=" not in spec:
-        raise ValueError(f"--{kind} 格式应为 名称=x,y,width,height，收到：{spec}")
+        raise ValueError(f"--{kind} must use the format name=x,y,width,height; received: {spec}")
     name, coords = spec.split("=", 1)
     parts = [p.strip() for p in coords.split(",")]
     if len(parts) != 4:
-        raise ValueError(f"--{kind} 坐标必须为 x,y,width,height 四个整数，收到：{coords}")
+        raise ValueError(f"--{kind} coordinates must be four integers (x,y,width,height); received: {coords}")
     box = [int(p) for p in parts]
     item = {"name": name.strip(), "kind": kind, "box": box}
     if extra:
@@ -480,27 +480,27 @@ def main(argv=None) -> int:
         epilog=HELP_EXAMPLES,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("image", nargs="?", type=Path, help="参考图路径（命令行直接采样模式）")
-    parser.add_argument("--manifest", type=Path, help="标注清单 JSON 路径（清单模式）")
-    parser.add_argument("--out-dir", type=Path, help="输出目录（清单模式必填；直接采样模式可选）")
-    parser.add_argument("--color", action="append", default=[], metavar="NAME=X,Y,W,H", help="采样局部区域的中位数十六进制色值")
-    parser.add_argument("--box", action="append", default=[], metavar="NAME=X,Y,W,H", help="测量局部区域像素框与归一化比例")
-    parser.add_argument("--extract", action="append", default=[], metavar="NAME=X,Y,W,H", help="裁切并导出局部图像资产为 PNG")
-    parser.add_argument("--css-width", type=float, help="假设的桌面端 CSS 视口宽度（如 1440），用于换算 css_box")
-    parser.add_argument("--white-to-alpha", action="store_true", help="将 --extract 导出资产的近白背景转为透明")
-    parser.add_argument("--key-color", help="将 --extract 导出资产的指定背景色（如 #00FF00）转为透明")
-    parser.add_argument("--despill", action="store_true", help="配合 --key-color 去除边缘溢色")
+    parser.add_argument("image", nargs="?", type=Path, help="Reference image path (direct CLI mode)")
+    parser.add_argument("--manifest", type=Path, help="JSON annotation manifest path (manifest mode)")
+    parser.add_argument("--out-dir", type=Path, help="Output directory (required for manifest mode; optional for direct mode)")
+    parser.add_argument("--color", action="append", default=[], metavar="NAME=X,Y,W,H", help="Sample median hex color from a local region")
+    parser.add_argument("--box", action="append", default=[], metavar="NAME=X,Y,W,H", help="Measure a local pixel box and normalized proportions")
+    parser.add_argument("--extract", action="append", default=[], metavar="NAME=X,Y,W,H", help="Crop and export a local image asset as PNG")
+    parser.add_argument("--css-width", type=float, help="Assumed desktop CSS viewport width (for example 1440), used to calculate css_box")
+    parser.add_argument("--white-to-alpha", action="store_true", help="Make near-white backgrounds transparent in assets exported by --extract")
+    parser.add_argument("--key-color", help="Make a specified background color (for example #00FF00) transparent in assets exported by --extract")
+    parser.add_argument("--despill", action="store_true", help="Remove edge color spill when used with --key-color")
     args = parser.parse_args(argv)
 
     try:
         if args.manifest:
             if not args.out_dir:
-                raise ValueError("使用 --manifest 时必须指定 --out-dir")
+                raise ValueError("--out-dir is required with --manifest")
             result = measure(args.manifest, args.out_dir)
             print(
                 json.dumps(
                     {
-                        "status": "标注区域测量完成，设计关系仍需判断",
+                        "status": "Annotation regions measured; design relationships still require review",
                         "regions": len(result["regions"]),
                         "groups": len(result["groups"]),
                         "output": str(args.out_dir),
@@ -536,7 +536,7 @@ def main(argv=None) -> int:
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as error:
-        parser.exit(2, f"测量失败：{error}\n")
+        parser.exit(2, f"Measurement failed: {error}\n")
 
 
 if __name__ == "__main__":

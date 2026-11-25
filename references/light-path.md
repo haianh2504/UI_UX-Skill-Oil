@@ -1,58 +1,58 @@
-# 轻路径
+# Light path
 
-做一页或一个流程时走这条路：新建单页或单个流程，沿用已定方向继续做，或者整页范围内的重做。全程只读入口、本文件和入口为这类页面点名的那一两份文件；入口“按需再读”表里的参考，等对应的情况出现了再读，不预读。
+Use this path for one page or flow: a new page or flow, continuation of an approved direction, or a page-level rebuild. Throughout, read only the entry file, this file, and the one or two references named by the entry for this page type. Read references in the entry's “Read as needed” table only when their conditions arise; do not pre-read them.
 
-用户要比较几个方向或版式、要把概念和主视觉做到极致时，按入口加深，加深只改变第 1 步怎样定方向，第 2–5 步照旧。任务属于入口路径表里的其他行时，照那一行走。
+When the user wants to compare directions/layouts or push a concept and visual lead further, use the deeper workflow in the entry file. It changes only how step 1 sets the direction; steps 2–5 stay the same. If the task matches another row in the entry's scope table, follow that row.
 
-## 1. 动手前写六行
+## 1. Write six lines before starting
 
-写在回复或设计说明里，不另起文档。每行写具体选择；写不出具体选择的那一行，就是这一页还没想清楚的地方。
+Write these in the reply or design note, not in a separate document. Each line must state a concrete choice; if one cannot, that is what remains unclear about the page.
 
-1. **用户与任务**：谁，在什么设备上，来做什么。主视口定一个。
-2. **主角与主动作**：首屏和每个关键状态各一个主角、一个主动作；其余动作写明怎样降级。
-3. **基线与偏离**：这个品类里用户已经期待的结构，照用；再写本页哪一处不照做，以及来自这个产品的理由。说不出理由就不偏离。
-4. **方向**：一句话，第一眼的感受和整页围绕什么展开。入口为这类页面点名的文件要求别的产物时，写在这一行下面。
-5. **字体、色彩、主视觉**：具体字族和字重关系；底色、强调色、由它们派生的选中与描边各是什么，颜色来自这个产品的什么；主视觉是哪张图或哪个图形，来自项目已有、公开素材、生成还是代码。
-6. **动效与状态**：主操作的反馈、一处状态切换、首次进入各怎么动；主流程会经过哪些状态，例如空、加载、出错和成功。
+1. **User and task:** who is doing what, and on which device. Choose one primary viewport.
+2. **Visual lead and primary action:** choose one of each for the hero and every key state; explain how secondary actions are reduced.
+3. **Baseline and deviation:** follow the structures users already expect in this category. State where this page deviates and why this product warrants it. If there is no reason, do not deviate.
+4. **Direction:** one sentence describing the first impression and what the page revolves around. If the entry file requires another deliverable for this page type, add it below this line.
+5. **Typography, color, and visual lead:** specify type families and weight relationships; the background, accent, and derived selected/outline colors, including what they reference in the product; and whether the lead image/graphic comes from the project, a public asset, generation, or code.
+6. **Motion and states:** describe feedback for the primary action, one state transition, and first entry; list states in the primary flow, such as empty, loading, error, and success.
 
-用户或你自己说出“高级”“简洁”“精致”这类词时，先换成上面某一行里看得见的决定，换不出来就不当理由。
+When the user or you use words such as “premium,” “simple,” or “refined,” translate them into a visible decision in one of the lines above. If they cannot be made concrete, do not use them as a reason.
 
-需要用户确认时，把第 2–5 行压成三四行发出去，结束这一轮；用户说了“你定”“直接做”或无人值守时，写完接着做。全程只确认这一次。用户只想先看首屏时，只做这一个方向的首屏。
+When user confirmation is required, condense lines 2–5 into three or four lines, send them, and end the turn. If the user says “you decide” or “build it directly,” or the task is unattended, write the lines and continue. Ask for confirmation only once. If the user wants to see only the hero first, build only the hero for this direction.
 
-## 2. 实现
+## 2. Implement
 
-- 先做完这一页或这条流程的主要状态，再考虑其他页面。主流程从入口走得到结果，不只做一个漂亮的默认状态。
-- 需要关键素材时先选定或做出它，再围绕它排文字和操作，不等布局填满以后再补图。
-- **分组先用空间，最后才用线。** 同一组靠得近、组和组之间留开；还分不清时拉开字号或字重，再不够才换底色。线和框只留给可点的整块卡片、输入框和需要浮起的面板：加框的区域里不再摆加框的小块，留白已经分开的地方不补线，同一处分隔不画两次。
-- 颜色、字号、间距和圆角先定成少量变量，后面一律引用。已有项目用它现成的变量、组件和库，问题从源头修，不把无关的代码重构混进来。
-- 内容按真实产品写：名称、数字和时间有长有短，按钮写按下去会发生什么。模拟数据、没接入的动作和生成的图片写进交付说明，不写在画面上；不伪造成交、评价和指标。
-- 没有工程约束的独立小样用一个 `index.html`，样式和脚本写在里面。
+- Complete the primary states of this page or flow before considering other pages. The primary flow must reach a result from its entry point; do not build only a polished default state.
+- If a key asset is needed, choose or create it first and arrange copy/actions around it instead of filling the layout and adding imagery later.
+- **Group with space first; use lines last.** Keep items in a group close and groups apart. If grouping is still unclear, adjust type size/weight, then background color if needed. Reserve borders for clickable cards, inputs, and raised panels. Do not nest bordered blocks inside bordered areas, add lines where whitespace already separates groups, or draw two dividers for the same boundary.
+- Define a small set of color, type-size, spacing, and radius variables, then reuse them. In an existing project, use its variables, components, and libraries. Fix issues at their source; do not mix in unrelated refactoring.
+- Write realistic product content: vary names, numbers, and times; make buttons state what happens when pressed. Describe mock data, unconnected actions, and generated images in delivery notes instead of presenting them as real. Do not fabricate conversions, reviews, or metrics.
+- For a standalone mockup without engineering constraints, use one `index.html` containing the styles and scripts.
 
-## 3. 截图，看，改
+## 3. Capture, inspect, and revise
 
-攒一批改动再截，不是每改一处截一次：
+Capture after completing a batch of changes, not after every individual edit:
 
 ```text
 node <skill>/scripts/shoot.mjs index.html --size desktop,mobile --out shots
 ```
 
-只做一端时只截那一端，用 `--size desktop` 或 `--size mobile`。要看操作之后的画面，加 `--steps "名字: click .open; fill #name 内容"`，一组出一张。宿主提供 [工具](tools.md) “宿主工具”一节列出的专用截图工具时用宿主的；通用的浏览器截图工具替代不了它，因为不带下面这些检查。其他用法在那份文件和 `--help` 里，用到再查。
+When building for one device, capture only that device using `--size desktop` or `--size mobile`. To capture after an interaction, add `--steps "Name: click .open; fill #name value"`; each group produces one image. If the host provides a dedicated screenshot tool listed under “Host tools” in [Tools](tools.md), use it. A generic browser screenshot tool does not replace it because it lacks the checks below. Consult that file or `--help` for other options as needed.
 
-- **工具报出来的逐条改掉。** 它会查控制台错误、横向溢出、加载失败的图片、文字对比度、过小的字、过紧的行高、停在透明的内容、手机上会触发页面放大的输入框、要滚动才够得着的弹窗按钮，以及用边框分组过多。标准写在工具里，不用背；和画面无关的接口报错记进交付说明，不为此改业务代码。
-- **提示清零以后亲自看图。** 三秒内说不说得出主角和主动作；多行标题、正文和窄屏换行有没有重叠、被裁或孤字；手机上主操作在不在视口里。截图存下来不等于看过。
-- **会保存东西的界面走一遍保存、刷新、读回，再走一次失败。** 项目里已有检查交互的脚本时，交付前自己跑一次。
-- 只跑项目的类型检查和 lint；生产构建和全量测试，用户要求时才跑。
+- **Fix each tool finding.** It checks console errors, horizontal overflow, failed images, text contrast, tiny text, tight line height, content stuck transparent, mobile inputs that trigger page zoom, dialog actions requiring scrolling, and excessive border grouping. Criteria are documented in the tool; do not memorize them. Put API errors unrelated to the visual result in delivery notes instead of changing business code.
+- **After clearing the findings, inspect the images yourself.** Can you identify the visual lead and primary action within three seconds? Do multiline headings, body copy, and narrow-screen wrapping overlap, clip, or leave an orphaned word? Is the primary action visible on mobile? Saving a screenshot is not the same as inspecting it.
+- **For interfaces that save data, test save, refresh, read-back, and one failure path.** If the project has an interaction-check script, run it before delivery.
+- Run only the project's type checks and lint. Run a production build and the full test suite only when the user asks.
 
-## 4. 一轮独立评审
+## 4. One independent review round
 
-新界面和整体改版，自查过截图以后派一个没有制作历史的子 Agent 看一轮，单页也照做，按 [视觉评审派发协议](visual-review.md) 交接。页面有主要操作流程（填表提交、多步流程、会保存东西的操作）时，同一轮按 [轻量 UX 走查派发](ux-review.md) 再派一个。
+For a new interface or full redesign, assign a sub-agent with no production history for one review round after checking the screenshots yourself, even for a single page. Follow the [Visual review handoff protocol](visual-review.md). If the page has a primary task flow (form submission, a multi-step flow, or an operation that saves data), assign another reviewer for the [Lightweight UX walkthrough](ux-review.md) in the same round.
 
-按报告从影响最大的一条往下改。问题落在哪一类，这时再读入口“按需再读”表里对应的那份参考，然后改。改完自己复看受影响的画面。
+Fix findings in descending order of impact. At this point, read the reference from the entry's “Read as needed” table that matches the issue, then make the change. Inspect the affected visuals again afterward.
 
-宿主不能派子 Agent，或没有能看图的执行者时，对着截图自查，交付时写明“未独立评审”。小改动不派。
+If the host cannot assign sub-agents or no reviewer can inspect images, self-review the screenshots and state “not independently reviewed” at delivery. Do not assign review for small edits.
 
-## 5. 交付
+## 5. Deliver
 
-交付说明写五件事：选定的方向和理由；改了什么，哪些没做、为什么；做了哪些动效；评审结果和主要问题怎样处理的，没派时写原因；证据文件在哪里。建了过程目录时，按 [任务工作区](workdir.md) 核对最终改动，不把过程文件带进正式交付，也不写进 Skill 安装目录。
+Delivery notes cover five items: the chosen direction and reason; what changed and what was not done, with reasons; motion implemented; review results and how key issues were handled (or why no review was assigned); and evidence locations. If a process directory was created, verify final changes with [Task workspace](workdir.md). Do not include process files in the formal deliverable or write them to the Skill installation directory.
 
-最后按入口的“接下来可以做”列出下一步。
+Finally, list next steps from the entry file's “Next steps” section.

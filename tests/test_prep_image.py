@@ -50,15 +50,15 @@ assert.equal(fileUrl(String.raw`D:\web\my image#1.webp`, String.raw`C:\project`,
                        capture_output=True, text=True, encoding='utf-8', timeout=10)
 
     def test_help_and_actionable_validation_without_browser(self):
-        self.assertIn('用法', self.run_cli('--HELP').stdout)
-        self.assertIn('本地预览、截图验收和部署', self.run_cli('--HELP').stdout)
-        for args, expected in [(['--widht', '2'], '不认识'), (['--width', '0px'], '--width 960px'),
-                               (['--widths', ',,'], '宽度列表为空'), (['--crop', '16:no'], '--crop 16:9'),
-                               (['--crop', '0:0'], '--crop 16:9'), (['--focus', 'left'], '--focus 需要 --crop'),
-                               (['--crop', '16:9', '--focus', '101%,0%'], '焦点超出'),
+        self.assertIn('Usage:', self.run_cli('--HELP').stdout)
+        self.assertIn('local previews, screenshot review, and deployment', self.run_cli('--HELP').stdout)
+        for args, expected in [(['--widht', '2'], 'Unknown option'), (['--width', '0px'], '--width 960px'),
+                               (['--widths', ',,'], 'Width list is empty'), (['--crop', '16:no'], '--crop 16:9'),
+                               (['--crop', '0:0'], '--crop 16:9'), (['--focus', 'left'], '--focus requires --crop'),
+                               (['--crop', '16:9', '--focus', '101%,0%'], 'Focus is out of range'),
                                (['--format', 'avif'], '--format webp'), (['--quality', '101'], '--quality 82'),
-                               (['--trim=true'], '--trim 不带值'), (['--format', 'png', '--quality', '80'], 'PNG'),
-                               (['--width', '3', '--widths', '3,6'], '选一个')]:
+                               (['--trim=true'], '--trim takes no value'), (['--format', 'png', '--quality', '80'], 'PNG'),
+                               (['--width', '3', '--widths', '3,6'], 'Choose --width or --widths')]:
             with self.subTest(args=args):
                 self.assertIn(expected, self.run_cli('input.png', *args, code=1).stderr)
 
@@ -73,7 +73,7 @@ assert.equal(fileUrl(String.raw`D:\web\my image#1.webp`, String.raw`C:\project`,
             self.assertTrue(all('command' in e and 'argv' in e for e in data['errors']))
             self.assertTrue(all(Path(e['argv'][1]) == SCRIPT for e in data['errors']),
                             'Recovery must work when the skill is invoked from another project directory')
-            self.assertIn('重跑：node', result.stderr)
+            self.assertIn('Rerun: node', result.stderr)
             self.assertFalse((folder / 'web-images').exists())
 
     def test_animation_signatures_are_rejected_without_decoding(self):
@@ -85,7 +85,7 @@ assert.equal(fileUrl(String.raw`D:\web\my image#1.webp`, String.raw`C:\project`,
             webp.write_bytes(b'RIFF' + struct.pack('<I', 12) + b'WEBPANIM' + struct.pack('<I', 0))
             data = json.loads(self.run_cli(apng, webp, code=1).stdout)
             self.assertEqual(len(data['errors']), 2)
-            self.assertTrue(all('动画' in e['message'] for e in data['errors']))
+            self.assertTrue(all('Animated' in e['message'] for e in data['errors']))
 
 
 @unittest.skipUnless(NODE and BROWSER, 'Node and Chrome/Chromium/Edge are needed')
@@ -141,7 +141,7 @@ return {width:c.width,height:c.height,points:${process.argv[2]}.map(p=>Array.fro
         self.assertTrue(output['keptOriginal']); self.assertEqual((output['width'], output['height']), (2, 2))
         self.assertEqual(Path(output['saved']).suffix, '.png')
         self.assertEqual(Path(output['saved']).read_bytes(), tiny.read_bytes())
-        self.assertIn('保留原图', result.stderr); self.assertIn(' 2w', record['html'])
+        self.assertIn('source kept', result.stderr); self.assertIn(' 2w', record['html'])
         self.assertIn('%20', record['html'])
 
     def test_crop_fallback_keeps_one_composition(self):
@@ -152,7 +152,7 @@ return {width:c.width,height:c.height,points:${process.argv[2]}.map(p=>Array.fro
         self.assertEqual(len(record['outputs']), 1)
         self.assertTrue(record['outputs'][0]['keptOriginal'])
         self.assertEqual((record['outputs'][0]['width'], record['outputs'][0]['height']), (100, 100))
-        self.assertIn('不同构图', '\n'.join(record['warnings']))
+        self.assertIn('mixing compositions', '\n'.join(record['warnings']))
 
     def test_batch_errors_do_not_block_good_files_or_overwrite_sources(self):
         source_bytes = self.source.read_bytes()
@@ -193,7 +193,7 @@ return {width:c.width,height:c.height,points:${process.argv[2]}.map(p=>Array.fro
         opaque = self.folder / 'opaque.png'; png(opaque, 80, 60, lambda x, y: (x * y % 256, x * 37 % 256, y * 17 % 256, 255))
         (self.folder / 'broken.jpg').write_bytes(b'\xff\xd8\xffbroken')
         data, _ = self.prepare(opaque, self.folder / 'broken.jpg', '--format', 'JpG', '--width', '40', code=1)
-        self.assertEqual(len(data['files']), 1); self.assertIn('解码失败', data['errors'][0]['message'])
+        self.assertEqual(len(data['files']), 1); self.assertIn('decode failed', data['errors'][0]['message'])
         self.assertEqual(Path(data['files'][0]['outputs'][0]['saved']).suffix, '.jpg')
         data, _ = self.prepare(self.source, '--format', 'png', '--width', '30')
         decoded = self.pixels(data['files'][0]['outputs'][0]['saved'], [[0, 0], [15, 10]])
@@ -204,14 +204,14 @@ return {width:c.width,height:c.height,points:${process.argv[2]}.map(p=>Array.fro
         gif = self.folder / 'animated.gif'; gif.write_bytes(b'GIF89a')
         data, _ = self.prepare(blank, gif, '--trim', code=1)
         self.assertEqual(len(data['errors']), 2)
-        self.assertIn('完全透明', data['errors'][0]['message']); self.assertIn('静态', data['errors'][1]['message'])
+        self.assertIn('fully transparent', data['errors'][0]['message']); self.assertIn('static', data['errors'][1]['message'])
 
     def test_does_not_follow_symlinks(self):
         link = self.folder / 'linked.png'
         try: link.symlink_to(self.source)
         except (OSError, NotImplementedError): self.skipTest('symlinks unavailable')
         data, _ = self.prepare(link, code=1)
-        self.assertIn('符号链接', data['errors'][0]['message'])
+        self.assertIn('Symlinks are not followed', data['errors'][0]['message'])
         data, _ = self.prepare(self.folder)
         self.assertEqual(len(data['files']), 1)
 

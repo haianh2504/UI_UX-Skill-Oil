@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""检查本 Skill 有没有新版本；只有显式传入 --update 才更新。
+"""Check this Skill for updates; update only when --update is explicitly passed.
 
-由使用 Skill 触发，最多每 10 分钟联网检查一次，网络失败后一小时可重试。
-只读取 ui.oiloil.org 公开的版本列表，不上传项目内容。
-发现新版本时默认提示；用户要求更新后，用固定提交的 CLI 原地更新本目录：
-成功打印一行“已自动更新”，不能自动更新时打印一行提示，条件不变时每天最多提示一次；
-没有新版本、网络失败或在开发目录（含 .git）里运行时什么也不输出。
-设置环境变量 OIL_NO_UPDATE_CHECK=1 关闭检查，OIL_NO_AUTO_UPDATE=1 强制只提示。
+Triggered when the Skill is used, checking online at most every 10 minutes and retrying an outage after one hour.
+Reads only the public version list from ui.oiloil.org and does not upload project content.
+New versions are announced by default. After the user requests an update, a pinned CLI updates this directory in place:
+print one line when an update succeeds, otherwise print a notice, at most once per day while conditions are unchanged.
+Print nothing when there is no update, the network is unavailable, or this runs in a development directory (including .git).
+Set OIL_NO_UPDATE_CHECK=1 to disable checks; set OIL_NO_AUTO_UPDATE=1 to announce only.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
 API = os.environ.get("OIL_API", "https://ui.oiloil.org").rstrip("/")
-# 固定经过检查的 CLI：无 npm 依赖，下载包必须通过 SHA-256 与归档路径校验。
+# Pinned, reviewed CLI: no npm dependencies; downloaded packages must pass SHA-256 and archive-path validation.
 CLI = "github:oil-oil/oil-cli#df0155b7e40960369f7a191a9e0faac2667d71bb"
 UPDATE_ENV_KEYS = {
     "PATH", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_STATE_HOME",
@@ -34,9 +34,9 @@ UPDATE_ENV_KEYS = {
     "OIL_API", "OIL_TOKEN", "OIL_DOWNLOAD_TIMEOUT", "OIL_UPDATE_TIMEOUT",
 }
 DAY = 24 * 3600
-# 发版后用户下一次使用就能更新；版本列表有服务端缓存，频繁检查的成本很低
+# Users can update on their next use after a release; the server caches version lists, so frequent checks are inexpensive.
 CHECK_INTERVAL = 10 * 60
-# 联网检查不能拖慢任务：超时就跳过，下次再查
+# Do not delay the task for an online check; skip on timeout and try again later.
 FETCH_TIMEOUT = 2
 RETRY_AFTER_FAILURE = 3600
 UPDATE_TIMEOUT = 600
@@ -78,7 +78,7 @@ def state_dir() -> Path:
 
 
 def state_path(name: str) -> Path:
-    """公开版本缓存仍按 Skill 共享，兼容原来的缓存位置。"""
+    """Share the public version cache by Skill and retain its existing location."""
     return state_dir() / f"{name}-update.json"
 
 
@@ -131,7 +131,7 @@ def fetch(name: str) -> dict | None:
     entry = skills.get(name)
     if not isinstance(entry, dict) or not re.fullmatch(r"\d+\.\d+\.\d+", str(entry.get("latest", ""))):
         return None
-    # 免费版的版本信息带公开下载地址，付费版没有。付费版的 included 列出已发布的附赠配套 Skill。
+    # Free versions have a public download URL; paid versions do not. A paid version's included list names released companion Skills.
     free = bool(entry.get("download_url"))
     included = entry.get("included") if not free and isinstance(entry.get("included"), list) else []
     companions = [skill for skill in included
@@ -140,7 +140,7 @@ def fetch(name: str) -> dict | None:
 
 
 def missing_companions(names: object) -> list[str]:
-    """配套 Skill 装在本 Skill 的同级目录；目录缺失或 SKILL.md 不是它时视为未安装。"""
+    """Companion Skills are installed beside this Skill; a missing directory or mismatched SKILL.md means it is not installed."""
     missing = []
     for skill in names if isinstance(names, list) else []:
         if not (isinstance(skill, str) and SKILL_NAME.fullmatch(skill)):
@@ -165,12 +165,12 @@ def file_signature(path: str | Path | None) -> list:
 
 
 def update_environment() -> dict[str, str]:
-    """只给已获准运行的 CLI 传必要路径、语言与其自身授权，不传无关密钥或注入选项。"""
+    """Pass only required paths, locale, and CLI authorization to the approved CLI; exclude unrelated secrets and injection options."""
     return {**{k: v for k, v in os.environ.items() if k.upper() in UPDATE_ENV_KEYS}, "CI": "1"}
 
 
 def update_context(approved: bool = False) -> tuple[str, str | None, bool]:
-    """只存指纹；登录配置变化或补齐依赖时不沿用旧冷却。"""
+    """Store only a fingerprint; do not reuse a cooldown after login configuration or dependencies change."""
     npx = shutil.which("npx")
     node = shutil.which("node")
     node_version = ""
@@ -197,7 +197,7 @@ class UpdateResult(NamedTuple):
 
 
 def cli_error(stdout: str, stderr: str) -> str:
-    # npx 的日志可能混在 JSON 前面；不转述 CLI 原始 message，避免泄露信息。
+    # npx logs may precede JSON; do not repeat the CLI's raw message, which could expose information.
     for line in reversed((stdout + "\n" + stderr).splitlines()):
         try:
             data = json.loads(line)
@@ -216,14 +216,14 @@ def auto_update(name: str, latest: str, free: bool, npx: str | None, ready: bool
 
 
 def run_update(name: str, free: bool, npx: str | None, ready: bool, approved: bool, done) -> UpdateResult:
-    """用固定提交的 CLI 原地更新本目录；CLI 同时补装同级缺失的配套 Skill。done() 判断这次要的结果是否到位。"""
+    """Update this directory using a pinned CLI; it also installs missing companion Skills. done() checks whether the requested result was achieved."""
     if not approved or os.environ.get("OIL_NO_AUTO_UPDATE"):
         return UpdateResult(False, "manual")
     if not (free or logged_in()):
         return UpdateResult(False, "unauthorized")
     if not ready:
         return UpdateResult(False, "dependencies")
-    # CI=1 让命令行在没登录时直接失败，不会停下来等浏览器确认
+    # CI=1 makes the CLI fail immediately when unauthenticated instead of waiting for browser confirmation.
     env = update_environment()
     try:
         result = subprocess.run([npx, "-y", CLI, "update", name, "--path", str(ROOT), "--json"], env=env,
@@ -238,7 +238,7 @@ def run_update(name: str, free: bool, npx: str | None, ready: bool, approved: bo
     error = cli_error(result.stdout, result.stderr)
     if error:
         return UpdateResult(True, error)
-    # npm 在启动 CLI 前的网络或 Node 缺失错误不是 JSON。
+    # Network or missing-Node errors from npm before CLI startup are not JSON.
     if re.search(r"ENOTFOUND|EAI_AGAIN|ECONN\w+|ETIMEDOUT|ERR_SOCKET_TIMEOUT|fetch failed", result.stderr, re.I):
         return UpdateResult(True, "network")
     if re.search(r"node[^\n]*(?:not found|No such file)|EBADENGINE", result.stderr, re.I):
@@ -249,12 +249,12 @@ def run_update(name: str, free: bool, npx: str | None, ready: bool, approved: bo
 
 
 def english() -> bool:
-    # 只有中文环境用中文，其他语言和未设置时都用英文；宿主会再按对话语言转述。
-    return not (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG", "")).lower().startswith("zh")
+    """All command-line messages are English; the host may translate them for the conversation."""
+    return True
 
 
 def update_command(name: str, platform_name: str = os.name) -> str:
-    # 从同一入口执行，保留固定 CLI 和环境白名单；不让宿主自行拼接 npx 命令。
+    # Use the same entry point and preserve the pinned CLI and environment allowlist; do not let the host construct an npx command.
     args = [sys.executable, str(ROOT / "scripts" / "check_update.py"), "--update"]
     return subprocess.list2cmdline(args) if platform_name == "nt" else shlex.join(args)
 
@@ -263,90 +263,59 @@ def product_name(name: str) -> str:
     if name == "oil-ui-pro":
         return "Oil UI Pro"
     if name == "oil-ui":
-        return "Oil UI (open source)" if english() else "Oil UI 开源版"
+        return "Oil UI (open source)"
     return name
-
-
-def zh_label(label: str) -> str:
-    # 中文句子里，以汉字结尾的名称后面不加空格。
-    return label if re.search(r"[\u4e00-\u9fff]$", label) else f"{label} "
 
 
 def notice(name: str, current: str, latest: str, detail: str, reason: str, platform_name: str = os.name) -> str:
     command = update_command(name, platform_name)
     label = product_name(name)
-    if english():
-        intro = f"{label} {latest} is available (current: {current}){detail}. "
-        if reason == "unauthorized":
-            return intro + f"Authorization has expired or is missing. Run npx {CLI} login, then run {command}."
-        if reason == "inactive":
-            return intro + f"This Skill has no purchase record. Purchase it at https://ui.oiloil.org/en/pro/ to get updates, then run {command}."
-        if reason == "dependencies":
-            return intro + f"Automatic updates need Node.js 18 or later. Install it, then run {command}."
-        if reason == "download_timeout":
-            if platform_name == "nt":
-                return intro + f"Package download timed out. Set OIL_UPDATE_TIMEOUT=900 and OIL_DOWNLOAD_TIMEOUT=600, then run {command}."
-            return intro + f"Package download timed out. Run OIL_UPDATE_TIMEOUT=900 OIL_DOWNLOAD_TIMEOUT=600 {command}."
-        return intro + f"To update, run {command}."
-    intro = f"{zh_label(label)}有新版本 {latest}（当前 {current}）{detail}。"
+    intro = f"{label} {latest} is available (current: {current}){detail}. "
     if reason == "unauthorized":
-        return intro + f"授权已失效或尚未授权。运行 npx {CLI} login 重新授权，再运行 {command}。"
+        return intro + f"Authorization has expired or is missing. Run npx {CLI} login, then run {command}."
     if reason == "inactive":
-        return intro + f"这份 Skill 没有对应的购买记录，购买后才能获得更新。打开 https://ui.oiloil.org/pro/ 购买，再运行 {command}。"
+        return intro + f"This Skill has no purchase record. Purchase it at https://ui.oiloil.org/en/pro/ to get updates, then run {command}."
     if reason == "dependencies":
-        return intro + f"自动更新需要 Node.js 18 以上。安装后运行 {command}。"
+        return intro + f"Automatic updates need Node.js 18 or later. Install it, then run {command}."
     if reason == "download_timeout":
         if platform_name == "nt":
-            return intro + f"安装包下载超时，请设置环境变量 OIL_UPDATE_TIMEOUT=900 与 OIL_DOWNLOAD_TIMEOUT=600 后运行 {command}。"
-        return intro + f"安装包下载超时，可运行 OIL_UPDATE_TIMEOUT=900 OIL_DOWNLOAD_TIMEOUT=600 {command}。"
-    return intro + f"在终端运行 {command} 即可更新。"
+            return intro + f"Package download timed out. Set OIL_UPDATE_TIMEOUT=900 and OIL_DOWNLOAD_TIMEOUT=600, then run {command}."
+        return intro + f"Package download timed out. Run OIL_UPDATE_TIMEOUT=900 OIL_DOWNLOAD_TIMEOUT=600 {command}."
+    return intro + f"To update, run {command}."
 
 
 def skill_list(names: list[str]) -> str:
-    return ", ".join(names) if english() else "、".join(names)
+    return ", ".join(names)
 
 
 def companion_detail(names: list[str]) -> str:
     if not names:
         return ""
-    return f"; updating also installs the included {skill_list(names)}" if english() else f"，更新时会一并安装附赠的 {skill_list(names)}"
+    return f"; updating also installs the included {skill_list(names)}"
 
 
 def companion_notice(name: str, names: list[str], reason: str, platform_name: str = os.name) -> str:
     command = update_command(name, platform_name)
     label, listed = product_name(name), skill_list(names)
-    if english():
-        intro = f"Included with {label} but not installed yet: {listed}. "
-        if reason == "unauthorized":
-            return intro + f"Authorization has expired or is missing. Run npx {CLI} login, then run {command}."
-        if reason == "dependencies":
-            return intro + f"Installing it needs Node.js 18 or later. Install it, then run {command}."
-        if reason == "download_timeout":
-            return intro + f"The download timed out. Set OIL_UPDATE_TIMEOUT=900 and OIL_DOWNLOAD_TIMEOUT=600, then run {command}."
-        if reason == "manual":
-            return intro + f"To install it, run {command}."
-        return intro + f"Automatic installation did not finish and will be retried later. To try again now, run {command}."
-    intro = f"{zh_label(label)}附赠的 {listed} 还没有安装。"
+    intro = f"Included with {label} but not installed yet: {listed}. "
     if reason == "unauthorized":
-        return intro + f"授权已失效或尚未授权。运行 npx {CLI} login 重新授权，再运行 {command}。"
+        return intro + f"Authorization has expired or is missing. Run npx {CLI} login, then run {command}."
     if reason == "dependencies":
-        return intro + f"安装需要 Node.js 18 以上。安装后运行 {command}。"
+        return intro + f"Installing it needs Node.js 18 or later. Install it, then run {command}."
     if reason == "download_timeout":
-        return intro + f"下载超时，请设置环境变量 OIL_UPDATE_TIMEOUT=900 与 OIL_DOWNLOAD_TIMEOUT=600 后运行 {command}。"
+        return intro + f"The download timed out. Set OIL_UPDATE_TIMEOUT=900 and OIL_DOWNLOAD_TIMEOUT=600, then run {command}."
     if reason == "manual":
-        return intro + f"在终端运行 {command} 即可安装。"
-    return intro + f"这次没能装好，稍后会再试；想立即重试可运行 {command}。"
+        return intro + f"To install it, run {command}."
+    return intro + f"Automatic installation did not finish and will be retried later. To try again now, run {command}."
 
 
 def companions_installed(name: str, names: list[str]) -> str:
     label, listed = product_name(name), skill_list(names)
-    if english():
-        return f"Installed {listed}, included with {label}, in {ROOT.parent}. Start a new session to use it."
-    return f"已安装 {zh_label(label)}附赠的 {listed}（{ROOT.parent}）。新开一个会话后即可使用。"
+    return f"Installed {listed}, included with {label}, in {ROOT.parent}. Start a new session to use it."
 
 
 def companion_check(name: str, cache: dict, state: dict, install_path: Path, approved: bool, now: float) -> int:
-    """本 Skill 已是最新、但附赠的配套 Skill 缺失时：提示安装；用户同意（--update）后用同一个 CLI 补装。"""
+    """When this Skill is current but included companions are missing, offer installation and install them with the same CLI after --update is authorized."""
     missing = missing_companions(cache.get("companions"))
     if not missing:
         if any(key.startswith("companion_") for key in state):
@@ -385,7 +354,7 @@ def companion_check(name: str, cache: dict, state: dict, install_path: Path, app
 
 
 def utf8_output() -> None:
-    """管道另一头的 Agent 按 UTF-8 读；控制台的代码页可能连中文都没有。"""
+    """The Agent on the other end of the pipe reads UTF-8; the console code page may not support it."""
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure") and not stream.isatty():
             stream.reconfigure(encoding="utf-8")
@@ -403,7 +372,7 @@ def main() -> int:
         return 0
     name, current = skill
     path = state_path(name)
-    # 原来的共享文件可能包含失败与提示记录，迁移时只保留公开缓存。
+    # The old shared file may contain failure and notification records; retain only public cache data during migration.
     previous_cache = load(path)
     cache = {key: value for key, value in previous_cache.items()
              if key in {"checked_at", "latest", "free", "companions", "fetch_failed_at"}}
@@ -453,8 +422,8 @@ def main() -> int:
                 extra = f", and installed the included {skill_list(added)} (start a new session to use it)" if added else ""
                 print(f"{label} updated automatically to {latest} (previous: {current}){extra}. Read SKILL.md again before continuing.")
             else:
-                extra = f"，并安装了附赠的 {skill_list(added)}（新开会话后可用）" if added else ""
-                print(f"{zh_label(label)}已自动更新到 {latest}（原来是 {current}）{extra}。请重新读取 SKILL.md 再继续。")
+                extra = f", and installed the included {skill_list(added)} (start a new session to use it)" if added else ""
+                print(f"{label} updated automatically to {latest} (previous: {current}){extra}. Read SKILL.md again before continuing.")
             return 0
         if result.attempted:
             state.update(auto_failed_version=latest, auto_failed_at=now,

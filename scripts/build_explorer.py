@@ -40,22 +40,22 @@ class ManifestError(ValueError):
         if len(problems) == 1:
             super().__init__(problems[0])
         else:
-            super().__init__(f"manifest 有 {len(problems)} 处要改：\n" + "\n".join(f"  {i}. {p}" for i, p in enumerate(problems, 1)))
+            super().__init__(f"manifest has {len(problems)} issue(s) to fix:\n" + "\n".join(f"  {i}. {p}" for i, p in enumerate(problems, 1)))
 
 
 def text_field(obj: dict, name: str, *, default: str | None = None, where: str = "") -> str:
     value = obj.get(name, default)
     if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{where}{name} 必须是非空字符串")
+        raise ValueError(f"{where}{name} must be a nonempty string")
     return value.strip()
 
 
 def text_list(obj: dict, name: str, *, where: str = "") -> list[str]:
     values = obj.get(name)
     if not isinstance(values, list) or not values:
-        raise ValueError(f"{where}{name} 必须是非空字符串数组")
+        raise ValueError(f"{where}{name} must be a nonempty array of nonempty strings")
     if any(not isinstance(v, str) or not v.strip() for v in values):
-        raise ValueError(f"{where}{name} 的每项必须是非空字符串")
+        raise ValueError(f"{where}{name} items must be nonempty strings")
     return [v.strip() for v in values]
 
 
@@ -73,22 +73,22 @@ class AssetCheck(HTMLParser):
         if tag == "head" and self.head_position is None:
             self.head_position = (self.getpos(), self.get_starttag_text())
         if tag in ("iframe", "frame", "object", "embed"):
-            raise ValueError("候选 HTML 不支持嵌套文档；请提供静态内容或截图")
+            raise ValueError("Nested documents are not supported in HTML candidates; provide static content or a screenshot")
         if tag == "style":
             self.in_style = True
         if attrs.get("style"):
             self.styles.append(attrs["style"])
         if tag == "base":
-            raise ValueError("候选 HTML 不应包含 base；资源需要内嵌")
+            raise ValueError("HTML candidates must not contain a base element; assets must be embedded")
         if tag == "meta" and attrs.get("http-equiv", "").lower() == "refresh":
-            raise ValueError("候选 HTML 不应自动跳转")
+            raise ValueError("HTML candidates must not redirect automatically")
         for key in ("src", "poster", "data", "href", "xlink:href"):
             value = attrs.get(key, "") or ""
             if not value or value.lower().startswith(("#", "data:")):
                 continue
-            raise ValueError(f"候选 HTML 含未内嵌资源 {tag}.{key}: {value}")
+            raise ValueError(f"HTML candidate contains a non-embedded asset {tag}.{key}: {value}")
         if attrs.get("srcset"):
-            raise ValueError("候选 HTML 请用内嵌 src 代替 srcset")
+            raise ValueError("Use an embedded src instead of srcset in HTML candidates")
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "style":
@@ -122,11 +122,11 @@ def check_css(css: str, label: str) -> None:
 
     def check_resource(value: str):
         if not css_unescape(value).strip().lower().startswith(("data:", "#")):
-            raise ValueError(f"{label}: CSS 含未内嵌资源")
+            raise ValueError(f"{label}: CSS contains a non-embedded asset")
 
     for index, (kind, value) in enumerate(tokens):
         if value == "@" and index + 1 < len(tokens) and tokens[index + 1][0] == "ident" and css_unescape(tokens[index + 1][1]).lower() == "import":
-            raise ValueError(f"{label}: 请内嵌 CSS，不使用 @import")
+            raise ValueError(f"{label}: Embed CSS instead of using @import")
         name = css_unescape(value).lower() if kind == "ident" else ""
         if name not in ("url", "image-set", "-webkit-image-set", "image", "src"):
             continue
@@ -176,12 +176,12 @@ def read_asset(path: Path, used: set[Path]) -> bytes:
     """Bound input size before reading; keep every dependency protected from output overwrites."""
     size = path.stat().st_size
     if size > MAX_RESOURCE_BYTES:
-        raise ValueError(f"本地资源 {path} 为 {size} 字节，超过单文件上限 {MAX_RESOURCE_BYTES} 字节；"
-                         f"请压缩或裁剪此文件至 {MAX_RESOURCE_BYTES} 字节以内，保留原路径后重新运行")
+        raise ValueError(f"Local asset {path} is {size} bytes, over the per-file limit of {MAX_RESOURCE_BYTES} bytes; "
+                         f"compress or crop it to {MAX_RESOURCE_BYTES} bytes or less, keep its path, and rerun")
     total = sum(p.stat().st_size for p in used | {path})
     if total > MAX_TOTAL_RESOURCE_BYTES:
-        raise ValueError(f"内嵌资源累计 {total} 字节，超过总上限 {MAX_TOTAL_RESOURCE_BYTES} 字节；"
-                         f"请压缩候选引用的图片、字体或视频，使输入文件总量不超过 {MAX_TOTAL_RESOURCE_BYTES} 字节后重新运行")
+        raise ValueError(f"Embedded assets total {total} bytes, over the limit of {MAX_TOTAL_RESOURCE_BYTES} bytes; "
+                         f"compress the candidate's images, fonts, or videos until all input files total at most {MAX_TOTAL_RESOURCE_BYTES} bytes, then rerun")
     used.add(path)
     return path.read_bytes()
 
@@ -206,18 +206,18 @@ def local_file(ref: str, base: Path, root: Path) -> Path | None:
     try:
         parts = resource_parts(ref)
     except ValueError:
-        raise ValueError(f"资源地址无效：{ref}；请把引用替换为已有文件的绝对路径后重新生成") from None
+        raise ValueError(f"Invalid asset URL: {ref}; replace the reference with the absolute path to an existing file and regenerate") from None
     if (parts.scheme and parts.scheme.lower() != "file") or parts.netloc not in ("", "localhost") or ref.startswith("//"):
         destination = base / (Path(unquote(parts.path)).name or "resource.bin")
         command = f"curl -L --fail --output {shlex.quote(str(destination))} -- {shlex.quote(ref)}"
-        raise ValueError(f"远程资源 {ref} 不能离线使用；先运行 `{command}`，"
-                         f"再把引用 {json.dumps(ref, ensure_ascii=False)} 替换为 {json.dumps(str(destination), ensure_ascii=False)} 后重新生成")
+        raise ValueError(f"Remote asset {ref} cannot be used offline. First run `{command}`, "
+                         f"then replace reference {json.dumps(ref, ensure_ascii=False)} with {json.dumps(str(destination), ensure_ascii=False)} and regenerate")
     # A file URL's /C:/... is not a Windows filesystem path. Decode it with
     # the platform converter, which also handles percent-escaped filenames.
     target = (base / url2pathname(parts.path)).resolve()
     if not target.is_file():
-        raise ValueError(f"找不到本地资源 {ref}（解析为 {target}）；"
-                         f"请将该文件保存到 {json.dumps(str(target), ensure_ascii=False)}，或把引用替换为已有文件的绝对路径后重新生成")
+        raise ValueError(f"Local asset not found: {ref} (resolved to {target}); "
+                         f"save the file to {json.dumps(str(target), ensure_ascii=False)} or replace the reference with the absolute path to an existing file, then regenerate")
     return target
 
 
@@ -272,7 +272,7 @@ def embed_css(css: str, base: Path, root: Path, used: set[Path], stack: tuple[Pa
                 last = closing(first + 1)
                 ref = value(tokens[first + 1].end(), tokens[last].start())
             else:
-                raise ValueError('CSS @import 无法解析；请改为 @import "已有文件的绝对路径.css";')
+                raise ValueError('Unable to resolve CSS @import; change it to @import "absolute/path/to/existing-file.css";')
             end = last + 1
             while end < len(tokens) and tokens[end].group() != ";":
                 if tokens[end].group() == "(":
@@ -283,7 +283,7 @@ def embed_css(css: str, base: Path, root: Path, used: set[Path], stack: tuple[Pa
             if target is None:
                 # Embedded imports have no local base; decode and check them as well.
                 if not ref.lower().startswith("data:text/css"):
-                    raise ValueError('CSS @import 请使用本地 CSS 文件，例如 @import "./style.css";')
+                    raise ValueError('CSS @import must use a local CSS file, for example @import "./style.css";')
                 header, payload = ref.split(",", 1)
                 imported = (base64.b64decode(payload).decode("utf-8") if ";base64" in header.lower() else unquote(payload))
                 imported = embed_css(imported, base, root, used, stack)
@@ -546,7 +546,7 @@ def prepare_image(path: Path, used: set[Path] | None = None) -> str:
     elif data.startswith(b"RIFF") and data[8:12] == b"WEBP":
         mime = "image/webp"
     else:
-        raise ValueError(f"{path.name}: 静态预览支持 PNG、JPEG 和 WebP")
+        raise ValueError(f"{path.name}: static previews support PNG, JPEG, and WebP")
     return f"data:{mime};base64," + base64.b64encode(data).decode("ascii")
 
 
@@ -559,36 +559,36 @@ def local_url(value: str, label: str) -> str:
         parts = urlsplit(value)
         parts.port  # Reject malformed ports before generating CSP origins.
     except ValueError:
-        raise ValueError(f"{label}必须是有效的本机 http(s) 地址，收到的是 {value}") from None
+        raise ValueError(f"{label} must be a valid local http(s) URL; received: {value}") from None
     if parts.scheme not in ("http", "https") or (parts.hostname or "").lower() not in LOOPBACK or parts.username or parts.password:
-        raise ValueError(f"{label}只能是本机开发服务器地址，例如 http://localhost:5173/orders；收到的是 {value}")
+        raise ValueError(f"{label} must be a local development-server URL, such as http://localhost:5173/orders; received: {value}")
     return value
 
 
 def catalog_link(value, base: Path) -> tuple[str, Path | None]:
     """Accept an existing local HTML file or a safe https:// URL."""
     if not isinstance(value, str) or not value.strip():
-        raise ValueError("manifest.catalog 必须是本地 HTML 文件路径或 https:// 地址，或设为 false 关闭")
+        raise ValueError("manifest.catalog must be a local HTML file path or an https:// URL, or false to disable it")
     raw_val = value.strip()
     is_windows_abs = bool(Path(raw_val).drive and Path(raw_val).is_absolute())
     if raw_val.startswith("//"):
-        raise ValueError(f"manifest.catalog 只支持本地 HTML 文件或 https:// 地址，收到的是 {raw_val}")
+        raise ValueError(f"manifest.catalog supports only local HTML files or https:// URLs; received: {raw_val}")
     if not is_windows_abs and re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", raw_val):
         try:
             parts = urlsplit(raw_val)
             parts.port
         except ValueError:
-            raise ValueError(f"manifest.catalog 不是有效的 https:// 地址，收到的是 {raw_val}") from None
+            raise ValueError(f"manifest.catalog is not a valid https:// URL; received: {raw_val}") from None
         if (parts.scheme.lower() != "https" or not raw_val[:8].lower() == "https://"
                 or not parts.hostname or parts.username or parts.password
                 or any(ch.isspace() for ch in raw_val)):
-            raise ValueError(f"manifest.catalog 只支持本地 HTML 文件或 https:// 地址，收到的是 {raw_val}")
+            raise ValueError(f"manifest.catalog supports only local HTML files or https:// URLs; received: {raw_val}")
         return "https://" + raw_val[8:], None
     target = (base / raw_val).resolve()
     if not target.is_file():
-        raise ValueError(f"manifest.catalog 找不到本地 HTML 文件：{raw_val}（解析为 {target}）")
+        raise ValueError(f"manifest.catalog local HTML file not found: {raw_val} (resolved to {target})")
     if target.suffix.lower() not in (".html", ".htm"):
-        raise ValueError(f"manifest.catalog 本地文件必须是 .html 或 .htm：{raw_val}")
+        raise ValueError(f"manifest.catalog local file must have an .html or .htm extension: {raw_val}")
     return target.as_uri(), target
 
 
@@ -598,8 +598,8 @@ HEX_COLOR = re.compile(r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-
 def palette(value, where: str) -> list[str]:
     colors = HEX_COLOR.findall(json.dumps(value, ensure_ascii=False))
     if not colors:
-        raise ValueError(f'{where}palette 没有可用的十六进制颜色，收到的是 {json.dumps(value, ensure_ascii=False)}；'
-                         '请改为 "palette": ["#1a2b3c", "#ffffff"]')
+        raise ValueError(f'{where}palette contains no valid hexadecimal colors; received: {json.dumps(value, ensure_ascii=False)}; '
+                         'use "palette": ["#1a2b3c", "#ffffff"]')
     return colors
 
 
@@ -615,19 +615,19 @@ def native_viewport(value, where: str) -> dict:
     if dimensions and all(isinstance(n, (int, float)) and not isinstance(n, bool)
                           and 0 < n <= 2**53 - 1 and n == int(n) for n in dimensions):
         return dict(zip(("width", "height"), map(int, dimensions)))
-    raise ValueError(f'{where}nativeViewport 必须是正整数宽高；收到的是 {json.dumps(value, ensure_ascii=False)}；'
-                     '例如 "1920x1080"、"1920×1080" 或 {"width":1920,"height":1080}')
+    raise ValueError(f'{where}nativeViewport must contain positive integer width and height; received: {json.dumps(value, ensure_ascii=False)}; '
+                     'for example "1920x1080", "1920×1080", or {"width":1920,"height":1080}')
 
 
 def read_manifest(path: Path) -> dict:
     if not path.is_file():
-        raise ValueError(f"找不到 manifest：{path}。先在任务目录里写好 manifest.json，字段见 references/style-explorer.md 的“准备输入”")
+        raise ValueError(f"Manifest not found: {path}. First create manifest.json in the task directory; see “Prepare inputs” in references/style-explorer.md for its fields")
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        raise ValueError(f"manifest 不是合法的 JSON：第 {exc.lineno} 行第 {exc.colno} 列，{exc.msg}") from None
+        raise ValueError(f"manifest is not valid JSON: line {exc.lineno}, column {exc.colno}: {exc.msg}") from None
     if not isinstance(raw, dict):
-        raise ValueError("manifest 的最外层必须是一个对象，里面有 candidates 数组")
+        raise ValueError("The manifest's top level must be an object containing a candidates array")
     return raw
 
 
@@ -664,8 +664,8 @@ def inferred_name(kind: str, source: Path | None, url: str | None, index: int) -
         return source.stem
     if url:
         parts = urlsplit(url)
-        return Path(unquote(parts.path)).stem or parts.hostname or f"候选 {index}"
-    return f"候选 {index}"
+        return Path(unquote(parts.path)).stem or parts.hostname or f"Candidate {index}"
+    return f"Candidate {index}"
 
 
 def _load_manifest_data(raw: dict, path: Path, *, include_manifest: bool) -> tuple[dict, set[Path]]:
@@ -680,7 +680,7 @@ def _load_manifest_data(raw: dict, path: Path, *, include_manifest: bool) -> tup
             return None
 
     if "schemaVersion" in raw and raw["schemaVersion"] != 1:
-        problems.append("manifest.schemaVersion 必须为 1")
+        problems.append("manifest.schemaVersion must be 1")
     data = {"schemaVersion": 1}
     for name, default in (("project", None), ("brief", None), ("round", "01")):
         if name in raw or default is not None:
@@ -689,7 +689,7 @@ def _load_manifest_data(raw: dict, path: Path, *, include_manifest: bool) -> tup
                 data[name] = value
     if "lang" in raw:
         if raw["lang"] not in ("zh", "en"):
-            problems.append('manifest.lang 只能是 "zh" 或 "en"')
+            problems.append('manifest.lang must be "zh" or "en"')
         data["lang"] = raw["lang"]
     catalog_target = None
     if "catalog" in raw:
@@ -701,21 +701,21 @@ def _load_manifest_data(raw: dict, path: Path, *, include_manifest: bool) -> tup
     if "serve" in raw:
         serve = raw["serve"]
         if not isinstance(serve, dict):
-            problems.append("serve 必须是对象，例如 {\"command\": \"pnpm dev\", \"cwd\": \"/项目的绝对路径\", \"url\": \"http://localhost:3000\"}")
+                problems.append("serve must be an object, for example {\"command\": \"pnpm dev\", \"cwd\": \"/absolute/project/path\", \"url\": \"http://localhost:3000\"}")
         else:
             if not isinstance(serve.get("command"), str) or not serve["command"].strip():
-                problems.append("serve.command 必须是非空字符串")
+                problems.append("serve.command must be a nonempty string")
             if "cwd" in serve and (not isinstance(serve["cwd"], str) or not Path(serve["cwd"]).is_absolute()):
-                problems.append("serve.cwd 必须是绝对路径")
+                problems.append("serve.cwd must be an absolute path")
             if "url" in serve:
                 if not isinstance(serve["url"], str) or not serve["url"].strip():
-                    problems.append("serve.url 必须是非空的本机 http(s) 地址")
+                    problems.append("serve.url must be a nonempty local http(s) URL")
                 else:
                     attempt(lambda: local_url(serve["url"], "serve.url "))
         data["serve"] = serve
     candidates = raw.get("candidates")
     if not isinstance(candidates, list) or not candidates:
-        problems.append("candidates 至少需要一个候选")
+        problems.append("candidates must contain at least one item")
         candidates = []
     seen = set()
     reserved = {c.get("id", "").strip() for c in candidates
@@ -729,11 +729,11 @@ def _load_manifest_data(raw: dict, path: Path, *, include_manifest: bool) -> tup
     if "nativeViewport" in raw:
         affected = "、".join(str(c.get("id", i)) for i, c in enumerate(candidates, 1)
                             if isinstance(c, dict) and "nativeViewport" not in c)
-        where = f"manifest（用于候选 {affected}）：" if affected else "manifest."
+        where = f"manifest (for candidate {affected}): " if affected else "manifest: "
         viewport = attempt(lambda: native_viewport(raw["nativeViewport"], where))
     for index, candidate in enumerate(candidates, 1):
         if not isinstance(candidate, dict):
-            problems.append(f"第 {index} 个候选必须是对象")
+            problems.append(f"Candidate {index} must be an object")
             continue
         before = len(problems)
         identifier = candidate.get("id")
@@ -745,28 +745,28 @@ def _load_manifest_data(raw: dict, path: Path, *, include_manifest: bool) -> tup
                 suffix += 1
         else:
             if not isinstance(identifier, str) or not identifier.strip():
-                problems.append(f"第 {index} 个候选 id 必须是非空字符串")
+                problems.append(f"Candidate {index} id must be a nonempty string")
                 identifier = None
             else:
                 identifier = identifier.strip()
                 if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", identifier):
-                    problems.append(f'候选 id "{identifier}" 无效：只用小写字母、数字、连字符和下划线，以字母或数字开头，例如 "a" 或 "dir-2"')
+                    problems.append(f'Candidate id "{identifier}" is invalid: use only lowercase letters, digits, hyphens, and underscores, starting with a letter or digit, such as "a" or "dir-2"')
                 elif identifier in seen:
-                    problems.append(f'候选 id "{identifier}" 重复了，每个候选要用不同的 id')
+                    problems.append(f'Candidate id "{identifier}" is duplicated; each candidate needs a unique id')
                 seen.add(identifier)
-        where = f"候选 {identifier}：" if identifier else f"第 {index} 个候选："
+        where = f"Candidate {identifier}: " if identifier else f"Candidate {index}: "
         candidate_viewport = (attempt(lambda: native_viewport(candidate["nativeViewport"], where))
                               if "nativeViewport" in candidate else viewport)
         kind = candidate.get("kind", "html")
         if kind not in ("html", "image", "url"):
-            problems.append(f'{where}kind 只能是 "html"、"image" 或 "url"，收到的是 {json.dumps(kind, ensure_ascii=False)}')
+            problems.append(f'{where}kind must be "html", "image", or "url"; received: {json.dumps(kind, ensure_ascii=False)}')
             kind = None
         baseline = candidate.get("baseline", False)
         interactive = candidate.get("interactive", False)
         if not isinstance(baseline, bool) or not isinstance(interactive, bool):
-            problems.append(f"{where}baseline 和 interactive 必须是 true 或 false")
+            problems.append(f"{where}baseline and interactive must be true or false")
         elif interactive and kind not in ("html", None):
-            problems.append(f"{where}interactive 只用于 html 候选")
+            problems.append(f"{where}interactive is only supported for HTML candidates")
         source = url = None
         if kind == "url":
             url = attempt(lambda: local_url(text_field(candidate, "url", where=where), f"{where}url "))
@@ -781,7 +781,7 @@ def _load_manifest_data(raw: dict, path: Path, *, include_manifest: bool) -> tup
                             return direct
                         target = local_file(name, path.parent, path.parent)
                         if target is None:
-                            raise ValueError('请指向本地文件，例如 "source": "./a.html"')
+                            raise ValueError('Point to a local file, for example "source": "./a.html"')
                         return target
                     except ValueError as exc:
                         raise ValueError(f"{where}source {exc}") from None
@@ -819,7 +819,7 @@ def _load_manifest_data(raw: dict, path: Path, *, include_manifest: bool) -> tup
             **({"nativeViewport": candidate_viewport} if candidate_viewport else {}),
         })
     if sum(c["baseline"] for c in output) > 1:
-        problems.append("最多只能有一个基线候选（baseline: true）")
+        problems.append("At most one candidate may be the baseline (baseline: true)")
     if problems:
         raise ManifestError(problems)
     if "catalog" not in raw and image_sources:
@@ -846,7 +846,7 @@ def load_manifest(path: Path) -> tuple[dict, set[Path]]:
 
 def load_html_files(sources: list[Path]) -> tuple[dict, set[Path]]:
     if not sources:
-        raise ValueError("目录里找不到候选 HTML")
+        raise ValueError("No candidate HTML files found in the directory")
     sources = [source.resolve() for source in sources]
     anchor = sources[0].parent / ".oil-ui-explorer-input.json"
     raw = {"candidates": [{"source": str(source)} for source in sources]}
@@ -857,7 +857,7 @@ def load_input(source: Path | list[Path]) -> tuple[dict, set[Path]]:
     sources = [source] if isinstance(source, Path) else source
     if len(sources) > 1:
         if any(path.suffix.lower() not in (".html", ".htm") for path in sources):
-            raise ValueError("多个输入都必须是 HTML 文件")
+            raise ValueError("All multiple inputs must be HTML files")
         return load_html_files(sources)
     path = sources[0].resolve()
     if path.is_dir():
@@ -874,24 +874,24 @@ def load_input(source: Path | list[Path]) -> tuple[dict, set[Path]]:
         return load_manifest(path)
     if path.suffix.lower() in (".html", ".htm"):
         return load_html_files([path])
-    raise ValueError(f"输入应是候选目录、HTML 文件或 manifest.json：{path}")
+    raise ValueError(f"Input must be a candidate directory, HTML file, or manifest.json: {path}")
 
 
 def build(source: Path | list[Path], output: Path, *, force: bool = False) -> dict:
     output = output.resolve()
     data, inputs = load_input(source)
     if output in inputs or output.is_relative_to(SKILL_ROOT):
-        raise ValueError("输出不能覆盖输入或写进 Skill 安装目录")
+        raise ValueError("Output must not overwrite an input or be written inside the Skill installation directory")
     if output.exists() and not force:
-        raise FileExistsError(f"输出已存在：{output}。要更新它就加 --force，要保留它就用 --output 换一个路径")
+        raise FileExistsError(f"Output already exists: {output}. Use --force to update it or choose another path with --output")
     template = embed_local_files(TEMPLATE.read_text(encoding="utf-8"), TEMPLATE.parent, SKILL_ROOT, inputs)
     skill_file = SKILL_ROOT / "SKILL.md"
     skill = skill_file.read_text(encoding="utf-8") if skill_file.is_file() else ""
     data["edition"] = "pro" if re.search(r"^name:\s*oil-ui-pro\s*$", skill, re.MULTILINE) else "open"
     if template.count(MARKER) != 1:
-        raise ValueError("模板数据入口缺失或重复")
+        raise ValueError("Template data entry is missing or duplicated")
     if template.count(CONNECT_CSP) != 1:
-        raise ValueError("模板连接策略入口缺失或重复")
+        raise ValueError("Template connection-policy entry is missing or duplicated")
     origins = set()
     for candidate in data["candidates"]:
         if candidate["kind"] == "url":
@@ -919,62 +919,62 @@ def build(source: Path | list[Path], output: Path, *, force: bool = False) -> di
         with output.open("x", encoding="utf-8") as handle:
             handle.write(page)
     if origins and "serve" not in data:
-        print("提醒：本轮包含 url 候选，建议在 manifest 顶层补上 serve 启动方式，方便重新打开对比页。", file=sys.stderr)
+        print("Note: This round contains URL candidates. Consider adding a serve command to the top-level manifest so the comparison page can be reopened.", file=sys.stderr)
     return {"output": str(output), "candidates": len(data["candidates"]), "fingerprint": data["fingerprint"], "bytes": output.stat().st_size}
 
 
 HELP_EPILOG = """\
-用法示例：
-  python3 build_explorer.py <候选目录>
+Usage examples:
+  python3 build_explorer.py <candidate-directory>
   python3 build_explorer.py a.html b.html c.html
   python3 build_explorer.py <manifest.json>
-      默认在输入旁生成 style-explorer.html；已有同名文件时加 --force 覆盖，
-      或用 --output 指定文件名。
+      By default, generates style-explorer.html next to the inputs. If the file exists, use --force to overwrite it
+      or specify another path with --output.
 
-最简单的 manifest.json：
+Minimal manifest.json:
   {"candidates": [{"source": "a.html"}, {"source": "b.html"}]}
-  source 是唯一必填字段。名称默认取 HTML 的 <title>，没有标题时取文件名。
-  manifest 里的方向字段可补概念、字体、颜色和特征说明；省略的项目不会显示。
+  source is the only required field. Names default to the HTML <title> or filename when there is no title.
+  Direction fields in the manifest can provide the concept, typography, colors, and traits; omitted fields are hidden.
 
-可选字段：
-  schemaVersion     顶层 manifest 版本号，省略时按 1。
-  lang              顶层。"zh" 或 "en"，只决定对比页外壳的语言；省略时按浏览器语言。
-  catalog           顶层。全部风格目录页链接，认本地 HTML 路径或 https:// 地址，设 false 关闭；
-                    省略且图片候选同级存在 catalog.html 时自动识别。
-  round             顶层。轮次，例如 "01"，会出现在用户复制的选择里。
-  nativeViewport    固定画布的原生视口。写在顶层对所有候选生效，写在候选里只对它生效。
-                    认 "1920x1080"、"1920×1080" 和 {"width": 1920, "height": 1080}。
-                    省略时用默认视口：桌面 1280×900，手机 390×844。
-  kind              候选。"html"（默认）、"image"（source 指向 PNG、JPEG 或 WebP），
-                    或 "url"（用 url 字段代替 source，指向本机开发服务器上的页面，
-                    只认 localhost、127.0.0.1 和 ::1）。
-  serve             顶层。有 url 候选时写下启动方式：
-                    {"command": "<启动命令>", "cwd": "<项目的绝对路径>", "url": "<服务地址>"}
-  interactive       候选。true 表示可操作的小样：单个 HTML，脚本内联。它不能联网，
-                    也不能加载外部文件；浏览器存储在页面关闭后清空；alert、confirm
-                    这类系统弹窗不会出现，需要确认时用页面内的对话框。
-  baseline          候选。true 表示现状，排在第一位，编号显示为“现状”，每轮最多一个。
+Optional fields:
+  schemaVersion     Top-level manifest version; defaults to 1.
+  lang              Top-level. "zh" or "en", controls only the comparison-page shell language; defaults to browser language.
+  catalog           Top-level link to the full style catalog; accepts a local HTML path or https:// URL. Set false to disable.
+                    If omitted and catalog.html is next to image candidates, it is detected automatically.
+  round             Top-level round label, such as "01", included in the user's copied selection.
+  nativeViewport    Native viewport for fixed canvases. Top-level applies to every candidate; candidate-level applies only to that item.
+                    Accepts "1920x1080", "1920×1080", or {"width": 1920, "height": 1080}.
+                    Defaults to desktop 1280×900 and mobile 390×844.
+  kind              Candidate type: "html" (default), "image" (source points to PNG, JPEG, or WebP),
+                    or "url" (use url instead of source for a page on a local development server;
+                    only localhost, 127.0.0.1, and ::1 are accepted).
+  serve             Top-level startup configuration for URL candidates:
+                    {"command": "<start-command>", "cwd": "<absolute-project-path>", "url": "<server-url>"}
+  interactive       Candidate. true marks an operable mockup: a single HTML file with inline scripts. It cannot make network requests
+                    or load external files. Browser storage is cleared when the page closes. System dialogs such as alert and confirm
+                    do not appear; use an in-page dialog for confirmation.
+  baseline          Candidate. true marks the current version, places it first, and labels it "Baseline". At most one per round.
 
-候选文件的要求：
-  输入可以是候选目录、一个或多个 HTML 文件，或 manifest.json。目录里有 manifest.json 时会读取它补充方向信息。
-  source 按 manifest 所在目录解析；图片、字体、视频、CSS 和脚本按引用它的文件
-  所在目录解析，也支持绝对路径和目录外的本地文件，生成器会自动内嵌。
-  单文件上限 20 MiB，输入文件总量上限 100 MiB；不引用网络资源。
-  HTML 缺少 head 时自动补上；不运行脚本也要显示出内容
-  （interactive 和 url 候选除外）。
-  img 的 srcset 只取一张：有 src 用 src，否则取最宽的那张。不认 iframe、object、embed 和 <picture><source>：
-  改成一张用相对路径引用的 <img>，或者直接用截图做图片候选。
-  id 用小写字母、数字、连字符或下划线，不重复；palette 推荐用十六进制色值数组，
-  也能从描述文字中提取颜色，一个有效色值都没有时才报错。
+Candidate file requirements:
+  Inputs may be a candidate directory, one or more HTML files, or manifest.json. If a directory contains manifest.json, it is read for additional direction details.
+  source paths resolve from the manifest directory; images, fonts, video, CSS, and scripts resolve from the directory
+  of the file that references them. Absolute paths and local files outside the directory are also supported; the generator embeds them.
+  Maximum 20 MiB per file and 100 MiB total input size; network resources are not referenced.
+  A missing HTML head is added automatically. Content must render without running scripts
+  (except for interactive and URL candidates).
+  Only one img srcset entry is used: src takes precedence; otherwise the widest entry is selected. iframe, object, embed, and <picture><source> are not supported:
+  replace them with an <img> using a relative path, or use a screenshot as an image candidate.
+  IDs must be unique and use lowercase letters, digits, hyphens, or underscores. palette should preferably be an array of hex colors;
+  colors may also be extracted from descriptions. An error is raised only when no valid color is found.
 
-需要 Python 3.10 或更新版本。产物不能写进 Skill 目录。Skill 更新以后，
-已经生成的对比页不会跟着变，用原来的 manifest 加 --force 重新生成。
-写错时会把 manifest 里所有要改的地方一次列出来，旧的对比页不会被改动。
-成功时在标准输出打印一行 JSON：output、candidates、fingerprint、bytes。"""
+Requires Python 3.10 or later. Do not write output inside the Skill directory. Existing comparison pages do not change when the Skill is updated;
+regenerate with the original manifest and --force.
+When inputs are invalid, all manifest issues are listed at once and the existing comparison page is left untouched.
+On success, one JSON line is printed to stdout with output, candidates, fingerprint, and bytes."""
 
 
 def utf8_output() -> None:
-    """管道另一头的 Agent 按 UTF-8 读；控制台的代码页可能连中文都没有。"""
+    """The Agent on the other end of the pipe reads UTF-8; the console code page may not support it."""
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure") and not stream.isatty():
             stream.reconfigure(encoding="utf-8")
@@ -983,13 +983,13 @@ def utf8_output() -> None:
 def main(argv: list[str] | None = None) -> int:
     utf8_output()
     if sys.version_info < (3, 10):
-        print("需要 Python 3.10 或更新版本", file=sys.stderr)
+        print("Python 3.10 or later is required", file=sys.stderr)
         return 2
-    parser = argparse.ArgumentParser(description="把候选页面组装成一个可以离线打开的风格对比页",
+    parser = argparse.ArgumentParser(description="Assemble candidate pages into an offline style-comparison page",
                                      epilog=HELP_EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("inputs", type=Path, nargs="+", help="候选目录、HTML 文件或 manifest.json")
-    parser.add_argument("--output", type=Path, help="输出的 HTML 路径；不写时是输入旁边的 style-explorer.html")
-    parser.add_argument("--force", action="store_true", help="输出文件已经存在时覆盖它")
+    parser.add_argument("inputs", type=Path, nargs="+", help="Candidate directory, HTML files, or manifest.json")
+    parser.add_argument("--output", type=Path, help="Output HTML path; defaults to style-explorer.html beside the inputs")
+    parser.add_argument("--force", action="store_true", help="Overwrite the output file if it already exists")
     args = parser.parse_args(argv)
     first = args.inputs[0].resolve()
     output_dir = first if first.is_dir() else first.parent
@@ -998,7 +998,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(build(args.inputs, output, force=args.force), ensure_ascii=False))
         return 0
     except (OSError, ValueError, TypeError) as exc:
-        print(f"未生成对比页：{exc}", file=sys.stderr)
+        print(f"Comparison page was not generated: {exc}", file=sys.stderr)
         return 1
 
 

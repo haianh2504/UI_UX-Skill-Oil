@@ -1,103 +1,104 @@
-# 视觉语言
+# Visual language
 
-## 目录导航
+## Contents
 
-- [从整体到局部](#从整体到局部)
-- [焦点与空间](#焦点与空间)
-- [字体与内容](#字体与内容)（含 [可读性是交付门槛](#可读性是交付门槛)）
-- [色彩与表面](#色彩与表面)
-- [控件与图标](#控件与图标)
+- [From whole to detail](#from-whole-to-detail)
+- [Focus and space](#focus-and-space)
+- [Typography and content](#typography-and-content) (including [Readability is a delivery requirement](#readability-is-a-delivery-requirement))
+- [Color and surfaces](#color-and-surfaces)
+- [Controls and icons](#controls-and-icons)
 
-## 从整体到局部
+## From whole to detail
 
-先看信息的焦点、构图和内容的疏密，再调空间、排版、色彩和细节。前一步已经把问题解决了，就不为了显得用心再往上加样式。
+First inspect information focus, composition, and content density; then adjust spacing, typography, color, and details. If an earlier step already solved the problem, do not add more styling just to show effort.
 
-项目里现成的视觉变量、组件和参考，能用就用。没有现成标准时，只定义眼下用得到的几种文字、颜色和间距，不凭空造一整套设计系统。
+Reuse existing visual tokens, components, and references where possible. If there are no standards, define only the type, color, and spacing values needed now instead of inventing a full design system.
 
-每次修改都要说得出：哪个看得见的元素有问题，问题出在它和谁的关系上，打算怎么调，调完应该好在哪里。看源码能证明样式不一致，证明不了画面变好了。
+For every change, state which visible element is wrong, which relationship causes the problem, how you plan to adjust it, and what should improve. Source code may prove styles are inconsistent, but it cannot prove the visual result improved.
 
-## 焦点与空间
+## Focus and space
 
-- 每个区域都要让人一眼认出最重要的那条信息或那个动作，其余信息靠更小的字、更轻的字重、更低的对比或靠边的位置退到后面；不让几种强调同时抢注意力。
-- 同一种关系用同一种间距，一组之内紧一些，组和组之间松一些。
-- 留白是用来分组、突出重点和控制节奏的。工具界面不为了显得空旷而砍掉必要的信息，品牌页面也不必把首屏塞满。
-- 不对称的版式、跨出边界的图形和很大的文字，都可以用来表达选定的方向，但局部要对得齐，阅读顺序要清楚；有意做成的不对称，不当成错误去改。
-- 区域之间怎么排由父布局管，组件只管自己里面的空间。同一段距离，不要由好几层样式各加一遍。
-- 分隔线和边框不要重复。每条线只做一件事：同一处分隔不叠双线、单线再加一个框；留白已经分开的地方不再补线；不要每个层级都画一遍线。线的粗细对应层级，例如粗线分版面、细线分栏，全页一致。线本身是风格的一部分时照样保留，只删重复的那些。
+- Every area should make its most important information or action immediately recognizable. Push secondary information back with smaller type, lighter weight, lower contrast, or peripheral placement; do not let multiple emphases compete at once.
+- Use consistent spacing for the same relationships: tighter within a group and looser between groups.
+- Use whitespace to group content, highlight focus, and control rhythm. Do not remove necessary information from tools just to make them look empty, and do not feel obliged to fill a brand page's hero.
+- Asymmetrical layouts, elements extending beyond bounds, and oversized type can express a chosen direction. Keep local alignments precise and reading order clear. Do not “fix” intentional asymmetry.
+- Let parent layouts control spacing between regions; components control only their internal space. Do not apply the same gap in multiple nested style layers.
+- Do not duplicate dividers or borders. Each line should serve one purpose: no double lines or a line plus a border at the same boundary; do not add lines where whitespace already separates groups or repeat lines at every hierarchy level. Keep line weight consistent with hierarchy (for example, heavy between page regions and light between columns). Preserve lines that are part of the style; remove only redundant ones.
 
-## 字体与内容
+## Typography and content
 
-- 把文字分成标题、正文、辅助信息、标签和数据几种角色，每种角色的样式固定下来，层级之间的差别要够大；换不换行、留多少空间，按真实内容的长度来定。
-- 用产品实际的语言检查字形、字重和回退字体。英文样例好看，不代表中文排出来也成立；中英文混排时，看基线是否对齐、两种字看起来是否一样重。
-- 正文的行长和行高，按读起来舒服来定；密集的表格是给人扫视和比较的，不照搬文章的排版。需要上下比较或滚动变化的数字用等宽数字，独立的大字和居中的金额输入按字形好看选。
-- 重要的名称和说明，不用固定高度去裁。确实要截断时，留一个能看到完整内容的入口，并且别让相近的名称截断以后分不出谁是谁。
-- 先把具体的产品内容写出来，再调布局。按钮上写按下去会发生什么；讲产品好在哪里时写真实的用途，不用空泛的口号、编造的背书或没有意义的英文来填版面。
+- Assign text roles such as heading, body, supporting information, label, and data. Keep each role's style consistent and make hierarchy clear. Base wrapping and space on the length of real content.
+- Check glyphs, weight, and fallback fonts using the product's actual language. A good-looking English sample does not guarantee a good Chinese layout; in mixed text, check baseline alignment and perceived weight.
+- Choose body line length and line height for comfortable reading. Dense tables are for scanning and comparison, not article typography. Use tabular numerals for values being compared or updated; choose standalone display numbers and centered amount inputs for their visual shape.
+- Do not crop important names or descriptions with a fixed height. When truncation is necessary, provide a way to view the full text and keep similar names distinguishable after truncation.
+- Write specific product content before adjusting layout. Buttons should say what happens when pressed. Describe real product uses instead of filling space with vague slogans, fabricated endorsements, or meaningless English.
 
-### 可读性是交付门槛
+### Readability is a delivery requirement
 
-字号与行高在真实视口、实际字体和 100% 阅读尺寸下判断，缩略图只能用来判断构图。阅读型页面的中文正文通常从 16–18px 起步，产品界面正文 14–16px，每天长时间使用的高密度工具可以到 13–14px；正文无单位行高 1.6–1.75；操作文字通常 14–16px。它们是起点，不是跨产品的死规定。不要靠 9–12px 的说明、低对比细字或压缩行高营造“精致”。信息太多先删冗余、调层级或重排。
+Judge type size and line height in a real viewport, with actual fonts, at 100% reading scale; thumbnails are only for composition. Chinese body copy on reading pages often starts at 16–18px; product-interface body text at 14–16px; dense tools used for long sessions may use 13–14px. Body line height is typically 1.6–1.75; action text is usually 14–16px. These are starting points, not universal rules. Do not use 9–12px labels, low-contrast thin text, or compressed line height to create a “refined” look. When there is too much information, remove redundancy, adjust hierarchy, or reorganize it.
 
-多行中文标题通常先用 1.2–1.35 的行高，按真实字形检查。不要照搬英文大写海报的极紧行高，不把标题高度固定为单行，不用负外边距挤压后续内容。展示字确需更紧时，必须看过每个支持视口的实际换行并确认字形不碰撞。
+For multiline Chinese headings, start with 1.2–1.35 line height and inspect real glyphs. Do not copy the extremely tight leading of English all-caps posters, force a heading into one line, or squeeze later content with negative margins. If display type needs tighter leading, inspect actual wrapping at every supported viewport and confirm that glyphs do not collide.
 
-中文断行要主动控制：`text-wrap: pretty` 或 `balance` 只能减少孤字，不能消除。数字和单位（38 秒、47 分钟）、“不会”这类不可拆的词用不换行包起来；首屏说明、页边批注这类短段落按语义手动断句。行末只剩一两个字，或者词被拆到两行，都算缺陷。
+Control Chinese line breaks deliberately: `text-wrap: pretty` or `balance` can reduce orphans but cannot eliminate them. Keep inseparable number-unit pairs (such as 38 seconds and 47 minutes) and words together with nonbreaking wrappers. Manually break short hero descriptions and margin notes at semantic boundaries. A line ending with only one or two characters, or a word split between lines, is a defect.
 
-**窄幅展示字（Condensed / Compressed）**：只用于展示标题和极短的编号标签；它牺牲横向辨识度，正文和长阅读用常规宽度的字体。
+**Condensed / compressed type**: Use only for display headings and very short numbered labels. It sacrifices horizontal legibility; use regular-width fonts for body copy and long reading.
 
-验收时看长标题、两到三行正文、中英混排、数字单位与字体回退；在窄屏和放大阅读后检查行间、上下区块及按钮内部。文字重叠、截断关键信息或被相邻区域压住属于未完成。先修行高、内容驱动高度和容器伸缩，再考虑减小字号。
+During review, inspect long headings, two- to three-line body copy, mixed Chinese and English, number-unit pairs, and font fallback. On narrow screens and when zoomed, check line spacing, adjacent sections, and button text. Overlap, truncation of key information, or text covered by neighboring regions means the work is incomplete. First fix line height, content-driven sizing, and container flexibility; consider reducing type size only afterward.
 
-### 示例数据要像真的
+### Make example data feel real
 
-示例数据会暴露模板感，即使视觉层已经很好。要避开：整数指标（1,000 位用户、+10%）、张三李四和示例公司、每条都是“2 小时前”、写着“标题”“描述”的占位字、页面上反复出现的“了解更多”“立即开始”。真实数据是不整齐的：1,238 位用户、+1.83%，时间有“刚刚”“昨天 16:12”“3 月 14 日”；名字有长有短，顺带验证长名字的排版。按钮说出具体动作，例如“保存草稿”“周二发送”。一页上有很多演示（组件目录、模板库、功能展示）时，让它们共用一个具体的虚构场景：同一个产品、同一批人、同一组文件和数字，演示之间互相呼应，比各自编一条“示例标题”可信得多；不要把库名、技术栈当成演示内容。
+Example data can make a design feel templated even when the visuals are strong. Avoid round-number metrics (1,000 users, +10%), placeholder names and companies, timestamps that all say “2 hours ago,” placeholders like “Title” and “Description,” and repeated calls to action such as “Learn more” or “Get started.” Real data is uneven: 1,238 users, +1.83%, times such as “just now,” “yesterday at 16:12,” and “March 14.” Vary name lengths to test long-name layout. Buttons should name a concrete action, such as “Save draft” or “Send Tuesday.” When one page has many demos (component catalogs, template libraries, feature showcases), give them one coherent fictional setting with the same product, people, files, and numbers. This is more credible than unrelated “sample titles.” Do not use library names or the tech stack as demo content.
 
-## 色彩与表面
+## Color and surfaces
 
-每种颜色都有固定的用处：文字、背景、动作、选中或状态。品牌色和表示状态的颜色可以同时存在，但重要的状态不能只靠颜色来区分。
+Give each color a consistent role: text, background, action, selection, or state. Brand and state colors may coexist, but important states must not be distinguished by color alone.
 
-边框、阴影、材质和渐变要和方向一致，并且真的在帮忙：分出层次、带出氛围，或者让人认出品牌。紫色、圆角和渐变都不是禁用项；出问题的是没有理由地到处重复、主次不分，或者不适合这个任务。
+Borders, shadows, materials, and gradients should fit the direction and serve a purpose: create hierarchy, establish mood, or make the brand recognizable. Purple, rounded corners, and gradients are not prohibited; the problem is repeating them everywhere without a reason, losing hierarchy, or using them when they do not fit the task.
 
-不要给每张普通卡片都配上不同的强调色、粗边框和重阴影。套在里面的轮廓，要和外面的容器协调。
+Do not give every ordinary card a different accent color, thick border, and heavy shadow. Nested outlines should coordinate with the outer container.
 
-表面层级可以用色温和色相的偏移来区分，不只靠明暗。配色怎样选，见 [设计方向](design-direction.md) 的“定色彩”；这一节只管颜色怎样用。
+Differentiate surface layers with shifts in color temperature and hue, not only lightness. See “Set the colors” in [Design direction](design-direction.md) for palette selection; this section covers how to use colors.
 
-质感按调性的完成度取用，不混用：
-- 精致一端：公差小、层次细，具体手段从这个方向里找。
-- 粗粝一端：手工和印刷留下的痕迹，从这个方向里找，不套一组固定的道具。
+Match texture to the finish level of the tone; do not mix opposing treatments:
+- Refined end: tight tolerances and subtle layers; derive specific techniques from the direction.
+- Rough end: traces of handwork and printing; derive them from the direction instead of reusing a fixed prop set.
 
-**单色与双色体系**：除了多级中性灰加一种强调色，也可以全页只用一种主色和一种底色，次级信息、边框和禁用态都由主色按透明度或和底色混合派生。
+**Monochrome and two-color systems**: Besides neutral grays with one accent, the entire page can use one primary color and one background color. Derive secondary information, borders, and disabled states from the primary color using opacity or blends with the background.
 
-**正反色块交替**：长页面各区块可以在深底亮字与浅底深字之间以硬边直接切换，不用渐变过渡，形成清楚的段落停顿。
+**Alternate light and dark blocks**: Long-page sections may switch sharply between dark backgrounds with light text and light backgrounds with dark text. Avoid gradient transitions to create clear pauses between sections.
 
-在实际的背景上看一遍文字、控件的边界、焦点和选中态是否看得清，背景是图片、半透明或会动的时候尤其要看。项目已有可访问性要求的，照它来；读内容和做基本操作，都不该让人靠猜。
+Check text, control boundaries, focus, and selection on the actual background, especially when it is an image, translucent, or moving. Follow existing accessibility requirements. Reading content and performing basic actions should never require guesswork.
 
-## 控件与图标
+## Controls and icons
 
-需要通用图标时默认选一套成熟图标库，存量项目优先沿用已安装的库。统一视觉尺寸、线宽和与文字的对齐，不混用字符、Emoji 和不同风格的图标充当导航或操作标识；文字中的标点和有语义的箭头不因此变成必须替换的图标。品牌专属素材按真实身份处理，不给每个标题都硬配一个图标。
+For general-purpose icons, choose a mature icon library; in an existing project, prefer the installed library. Keep visual size, stroke width, and alignment with text consistent. Do not mix characters, emoji, and icons from different styles as navigation or action symbols. Punctuation and meaningful arrows in text do not need to be replaced with icons. Treat brand-specific assets as part of the real identity instead of forcing an icon beside every heading.
 
-能点的东西要让人看得出能点，点了要有反馈。默认、按下、聚焦、选中、禁用和处理中是不同的意思，样子也要不同；只在鼠标悬停时才出现的入口，触屏和键盘也要有办法到达。状态变化时，点击区域不变大变小，也不挤动旁边的布局。
+Clickable elements must look interactive and respond to clicks. Default, pressed, focused, selected, disabled, and processing are distinct states and should look different. An action available only on hover must also be reachable by touch and keyboard. State changes must not resize the click target or push nearby layout around.
 
-控件是一套语法：圆角、描边、字重、阴影、按下时的位移、选中的表达和状态图标，在按钮、输入、标签、开关和空状态之间用同一套逻辑。组件库提供基础结构与交互，仍需按设计系统调整字号、间距、颜色和密度，保留语义与可访问行为。方向不只贯穿整页，也贯穿每个控件；仅换组件库的主色，不能代替这些设计决定。
+Controls form a shared grammar: use consistent logic for corner radius, borders, type weight, shadows, press movement, selection, and state icons across buttons, inputs, tags, toggles, and empty states. A component library provides structure and interactions, but still adjust type size, spacing, color, and density to match the design system while preserving semantics and accessibility. A direction should carry through every control as well as the whole page; changing only the component library's primary color does not replace these decisions.
 
-陌生图标配可见文字；纯图标按钮仍需可访问名称。箭头符号有含义：↗ 表示打开新页面或外部链接，提交、检查这类原地动作不用它。静态标签和装饰不要伪装成按钮，行内按钮不要误触外层卡片动作。
+Pair unfamiliar icons with visible text; icon-only buttons still need accessible names. Arrow symbols have meaning: ↗ indicates a new page or external link, not an in-place action such as submit or check. Do not style static labels or decoration as buttons, and ensure inline buttons do not trigger an outer card's action.
 
-### 图标库也会趋同
+### Icon libraries can also converge
 
-模型的默认是 Lucide 或 Heroicons：24px、2px 描边、圆头端点。库本身没有问题，问题是每个方向都用同一套、同一种摆法。图标和字体一样是方向的一部分，定方向时写明用哪一套、什么粗细和端点，或者干脆不用。
+The model defaults to Lucide or Heroicons: 24px icons, 2px strokes, and rounded endpoints. The libraries are fine; the problem is using the same set in the same way for every direction. Icons, like typography, are part of the direction. Specify the set, stroke weight, and endpoints while setting the direction—or choose not to use icons.
 
-| 方向的气质 | 可以考虑 | 特点 |
+| Direction | Consider | Character |
 | --- | --- | --- |
-| 精致、编辑、奢侈 | Phosphor 的 Thin 或 Light，Iconoir | 细描边，配细字重的衬线或无衬线 |
-| 工业、仪器、企业工具 | Carbon，Material Symbols 的 Sharp，Radix Icons | 直角端点、网格严格；Radix 专为 15px 的紧凑界面设计 |
-| 友好、圆润、消费 | Phosphor 的 Fill 或 Duotone，MingCute | 圆角端点，实心或双色 |
-| 中文产品，需要大量业务图标 | IconPark，Remix Icon | 覆盖面广；IconPark 能调描边粗细、端点和主题 |
-| 需要连续调粗细和填充 | Material Symbols | 可变字体，填充、字重、光学尺寸都能连续调节 |
-| 像素、游戏、复古 | Pixelarticons | 像素网格 |
-| 品牌标志 | Simple Icons | 各品牌标志的矢量形状 |
+| Tone | Consider | Character |
+| Refined, editorial, luxury | Phosphor Thin or Light, Iconoir | Fine strokes pair with light serif or sans-serif type. |
+| Industrial, instrumentation, enterprise tools | Carbon, Material Symbols Sharp, Radix Icons | Square endpoints and strict grids; Radix suits compact 15px interfaces. |
+| Friendly, rounded, consumer | Phosphor Fill or Duotone, MingCute | Rounded endpoints, solid or duotone. |
+| Chinese products with many business icons | IconPark, Remix Icon | Broad coverage; IconPark allows tuning stroke weight, endpoints, and theme. |
+| Continuously variable weight and fill | Material Symbols | Variable font with adjustable fill, weight, and optical size. |
+| Pixel, game, retro | Pixelarticons | Pixel grid. |
+| Brand marks | Simple Icons | Vector shapes for brand marks. |
 
-用 Iconify 可以按名称取到上面大多数库的单个 SVG。
+Iconify can provide individual SVGs by name from most of these libraries.
 
-- **一个产品只用一套。** 需要补缺时，挑描边、端点和圆角一致的，统一成相同的画布尺寸和描边宽度。
-- **粗细跟字重走。** 图标描边接近同尺寸正文的笔画粗细：细字配 1–1.5px，粗黑体配 2px 以上或实心。图标尺寸约为字号的 1–1.25 倍，按视觉中心和文字对齐，不按外框。
-- **能不用就不用。** 编辑类方向常用字符本身：→ ↗ ※ §、编号、缩写。只在能加快识别的地方用图标。
-- **品牌时刻手绘。** 核心动作、空状态这类少数位置，可以用方向自己的线条语言画专属的线条图标或小插图；通用动作仍用库。角色、道具和场景这类主视觉不靠手画 SVG，见 [素材](media.md)。
-- **小样内联。** 自包含小样只内联用到的 SVG，不引用图标字体或 CDN。存量项目沿用已有的库，换库属于改版。
-- **核对许可。** 多数是 MIT、Apache 或 ISC；SF Symbols 只能用在 Apple 平台的界面里，不能用于网页；需要署名的库按要求署名。
+- **One set per product.** When adding missing icons, match stroke, endpoints, and corners, and normalize canvas size and stroke width.
+- **Match weight to typography.** Icon strokes should be close to the stroke weight of body text at the same size: 1–1.5px with light text and 2px or filled icons with heavy sans-serif. Icon size is about 1–1.25 times the type size. Align by visual center, not the bounding box.
+- **Use fewer icons where possible.** Editorial directions often use characters such as → ↗ ※ §, numbering, or abbreviations. Add icons only when they speed up recognition.
+- **Hand-draw icons for brand moments.** At a few points, such as the primary action or an empty state, draw custom line icons or small illustrations using the direction's visual language; keep general actions in the library. Do not hand-draw SVGs for visual leads such as characters, props, or scenes; see [Media](media.md).
+- **Inline icons in mockups.** Self-contained mockups should inline only the SVGs they use and should not reference icon fonts or a CDN. Existing projects should retain their library; changing libraries is a redesign.
+- **Check licenses.** Most libraries use MIT, Apache, or ISC licenses. SF Symbols may be used only in Apple-platform interfaces, not on the web. Attribute libraries that require it.

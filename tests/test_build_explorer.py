@@ -165,7 +165,7 @@ finally{clearTimeout(deadline);chrome.kill();}
                     with self.assertRaises(builder.ManifestError) as caught:
                         builder.build(self.manifest, self.output, force=True)
                     message = str(caught.exception)
-                    for expected in ("候选 a", "nativeViewport", json.dumps(value, ensure_ascii=False),
+                    for expected in ("Candidate a", "nativeViewport", json.dumps(value, ensure_ascii=False),
                                      '"1920x1080"', '"1920×1080"', '{"width":1920,"height":1080}'):
                         self.assertIn(expected, message)
                     self.assertEqual(self.output.read_bytes(), original)
@@ -178,8 +178,8 @@ finally{clearTimeout(deadline);chrome.kill();}
         with self.assertRaises(builder.ManifestError) as caught:
             builder.build(self.manifest, self.output)
         self.assertEqual(len(caught.exception.problems), 4)
-        for expected in ("manifest（用于候选 a）", "bad-default", "候选 b：nativeViewport", "bad-b",
-                         "候选 b：palette", "候选 c：nativeViewport", '{"height": 242}'):
+        for expected in ("manifest (for Candidate a)", "bad-default", "Candidate b: nativeViewport", "bad-b",
+                         "Candidate b: palette", "Candidate c: nativeViewport", '{"height": 242}'):
             self.assertIn(expected, str(caught.exception))
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is needed to execute preview fitting")
@@ -506,9 +506,8 @@ finally{clearTimeout(deadline);chrome.kill();}
         self.assertEqual(run.returncode, 0, run.stderr)
         results = iter(json.loads(run.stdout))
         for _, _, expected in cases:
-            number = "现状" if expected == "zh" else "Current"
-            texts = (["01：选 01 Direction A", "选 01 Direction A", f"02：选 {number} Direction A"]
-                     if expected == "zh" else ["Round 01: Go with 01 Direction A", "Go with 01 Direction A", f"Round 02: Go with {number} Direction A"])
+            texts = (["01： choose 01 Direction A", "01： choose 01 Direction A", "02： choose Baseline Direction A"]
+                     if expected == "zh" else ["Round 01: Go with 01 Direction A", "Go with 01 Direction A", "Round 02: Go with Current Direction A"])
             for text in texts:
                 self.assertEqual(next(results), {"lang": expected, "text": text})
 
@@ -573,7 +572,7 @@ finally{clearTimeout(deadline);chrome.kill();}
                     self.assertNotIn(other, strings, key)
                 if lang == "en":
                     self.assertNotRegex("\n".join(strings), r"[\u3400-\u9fff]")
-                self.assertEqual(observed["copied"], ["01：选 现状 Direction A"] if lang == "zh"
+                self.assertEqual(observed["copied"], ["01： choose Baseline Direction A"] if lang == "zh"
                                  else ["Round 01: Go with Current Direction A"])
 
     def test_portable_single_file_and_html_payload(self):
@@ -676,7 +675,7 @@ finally{clearTimeout(deadline);chrome.kill();}
     def test_missing_outside_source_and_overwriting_inputs_are_rejected(self):
         self.data["candidates"][0]["source"] = "../outside.html"
         self.save()
-        with self.assertRaisesRegex(ValueError, "找不到本地资源.*outside.html"):
+        with self.assertRaisesRegex(ValueError, "Local asset not found:.*outside.html"):
             builder.build(self.manifest, self.output)
         self.data["candidates"][0]["source"] = "sample.html"
         self.save()
@@ -733,7 +732,7 @@ finally{clearTimeout(deadline);chrome.kill();}
             self.assertNotIn(str(assets), content)
             original = {p: p.read_bytes() for p in assets.iterdir()}
             for path in original:
-                with self.subTest(overwrite=path.name), self.assertRaisesRegex(ValueError, "输出不能覆盖输入"):
+                with self.subTest(overwrite=path.name), self.assertRaisesRegex(ValueError, "Output must not overwrite an input"):
                     builder.build(self.manifest, path, force=True)
                 self.assertEqual(path.read_bytes(), original[path])
             (assets / "font.ttf").write_bytes(b"updated-font")
@@ -748,7 +747,7 @@ finally{clearTimeout(deadline);chrome.kill();}
             self.save()
             builder.build(self.manifest, self.output)
             self.assertIn("外部候选", self.payload(self.output.read_text(encoding="utf-8"))["candidates"][0]["content"])
-            with self.assertRaisesRegex(ValueError, "输出不能覆盖输入"):
+            with self.assertRaisesRegex(ValueError, "Output must not overwrite an input"):
                 builder.build(self.manifest, source, force=True)
 
     @unittest.skipUnless(sys.platform == "win32", "Windows drive paths")
@@ -864,9 +863,9 @@ finally{clearTimeout(deadline);chrome.kill();}
                     with self.assertRaises(builder.ManifestError) as caught:
                         builder.build(self.manifest, self.output)
                     message = str(caught.exception)
-                    for expected in ("候选 a", "sample.html", ref, "重新生成"):
+                    for expected in ("Candidate a", "sample.html", ref, "regenerate"):
                         self.assertIn(expected, message)
-                    self.assertIn("curl -L --fail --output" if "example.invalid" in ref else "请将该文件保存到", message)
+                    self.assertIn("curl -L --fail --output" if "example.invalid" in ref else "save the file to", message)
                     self.assertFalse(self.output.exists())
 
     def test_resource_size_limits_preserve_output_and_allow_the_boundary(self):
@@ -876,7 +875,7 @@ finally{clearTimeout(deadline);chrome.kill();}
         image.write_bytes(b"i" * 1025)
         self.source.write_text('<img src="large.png">', encoding="utf-8")
         with patch.object(builder, "MAX_RESOURCE_BYTES", 1024):
-            with self.assertRaisesRegex(ValueError, "large.png.*单文件上限 1024.*压缩"):
+            with self.assertRaisesRegex(ValueError, "large.png.*per-file limit of 1024.*compress"):
                 builder.build(self.manifest, self.output, force=True)
         self.assertEqual(self.output.read_bytes(), original)
         used = set()
@@ -886,10 +885,10 @@ finally{clearTimeout(deadline);chrome.kill();}
             builder.read_asset(image, used)  # Repeated references count as one input.
             other = self.folder / "other.png"
             other.write_bytes(b"i")
-            with self.assertRaisesRegex(ValueError, "累计.*总上限 1024.*压缩"):
+            with self.assertRaisesRegex(ValueError, "Embedded assets total .* over the limit of 1024 bytes;.*compress"):
                 builder.read_asset(other, used)
         with patch.object(builder, "MAX_TOTAL_RESOURCE_BYTES", 1):
-            with self.assertRaisesRegex(ValueError, "总上限"):
+            with self.assertRaisesRegex(ValueError, "over the limit"):
                 builder.build(self.manifest, self.output, force=True)
         self.assertEqual(self.output.read_bytes(), original)
 
@@ -913,7 +912,7 @@ finally{clearTimeout(deadline);chrome.kill();}
             with self.subTest(value=value):
                 self.data["candidates"][0]["palette"] = value
                 self.save()
-                with self.assertRaisesRegex(ValueError, r'候选 a：palette.*"palette": \["#1a2b3c", "#ffffff"\]'):
+                with self.assertRaisesRegex(ValueError, r'Candidate a: palette.*"palette": \["#1a2b3c", "#ffffff"\]'):
                     builder.build(self.manifest, self.output)
         self.assertFalse(self.output.exists())
 
@@ -1005,13 +1004,13 @@ finally{clearTimeout(deadline);chrome.kill();}
             with self.subTest(serve=serve):
                 self.data["serve"] = serve
                 self.save()
-                with self.assertRaisesRegex(ValueError, "serve.command 必须是非空字符串"):
+                with self.assertRaisesRegex(ValueError, "serve.command must be a nonempty string"):
                     builder.build(self.manifest, self.output)
         for serve in (None, [], "pnpm dev"):
             with self.subTest(serve=serve):
                 self.data["serve"] = serve
                 self.save()
-                with self.assertRaisesRegex(ValueError, "serve 必须是对象"):
+                with self.assertRaisesRegex(ValueError, "serve must be an object"):
                     builder.build(self.manifest, self.output)
         self.assertFalse(self.output.exists())
 
@@ -1020,7 +1019,7 @@ finally{clearTimeout(deadline);chrome.kill();}
             with self.subTest(cwd=cwd):
                 self.data["serve"] = {"command": "pnpm dev", "cwd": cwd}
                 self.save()
-                with self.assertRaisesRegex(ValueError, "serve.cwd 必须是绝对路径"):
+                with self.assertRaisesRegex(ValueError, "serve.cwd must be an absolute path"):
                     builder.build(self.manifest, self.output)
 
     def test_serve_url_must_be_local_http_or_https(self):
@@ -1028,7 +1027,7 @@ finally{clearTimeout(deadline);chrome.kill();}
             with self.subTest(url=url):
                 self.data["serve"] = {"command": "pnpm dev", "url": url}
                 self.save()
-                with self.assertRaisesRegex(ValueError, "serve.*url.*本机"):
+                with self.assertRaisesRegex(ValueError, "serve.*url.*local"):
                     builder.build(self.manifest, self.output)
 
     def test_serve_is_embedded_unchanged_without_script_escape(self):
@@ -1051,7 +1050,7 @@ finally{clearTimeout(deadline);chrome.kill();}
             builder.build(self.manifest, self.output)
         self.assertTrue(self.output.is_file())
         self.assertEqual(len(messages.getvalue().splitlines()), 1)
-        self.assertIn("建议在 manifest 顶层补上 serve", messages.getvalue())
+        self.assertIn("Consider adding a serve command", messages.getvalue())
         self.data["serve"] = {"command": "pnpm dev"}
         self.save()
         messages = io.StringIO()
@@ -1152,7 +1151,7 @@ finally{clearTimeout(deadline);chrome.kill();}
             builder.build(self.manifest, self.output)
         text = str(caught.exception)
         self.assertGreaterEqual(len(caught.exception.problems), 6)
-        for expected in ("schemaVersion", '候选 id "A" 无效', "missing.html", "red", 'kind 只能是', "候选 b：traits"):
+        for expected in ("schemaVersion", 'Candidate id "A" is invalid', "missing.html", "red", 'kind must be', "Candidate b: traits"):
             self.assertIn(expected, text)
         self.assertFalse(self.output.exists())
 
@@ -1161,8 +1160,8 @@ finally{clearTimeout(deadline);chrome.kill();}
         self.save()
         with self.assertRaises(ValueError) as caught:
             builder.build(self.manifest, self.output)
-        self.assertNotIn("处要改", str(caught.exception))
-        self.assertIn("候选 a：palette", str(caught.exception))
+        self.assertNotIn("issues to fix", str(caught.exception))
+        self.assertIn("Candidate a: palette", str(caught.exception))
 
     def test_output_defaults_to_a_file_beside_the_manifest(self):
         run = subprocess.run([sys.executable, str(ROOT / "scripts" / "build_explorer.py"), str(self.manifest)], capture_output=True, text=True, encoding="utf-8")
@@ -1178,13 +1177,13 @@ finally{clearTimeout(deadline);chrome.kill();}
         script = str(ROOT / "scripts" / "build_explorer.py")
         missing = subprocess.run([sys.executable, script, str(self.folder / "nope.json")], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(missing.returncode, 1)
-        self.assertIn("找不到 manifest", missing.stderr)
+        self.assertIn("Manifest not found", missing.stderr)
         self.assertNotIn("Errno", missing.stderr)
         broken = self.folder / "broken.json"
         broken.write_text('{"schemaVersion": 1,', encoding="utf-8")
         malformed = subprocess.run([sys.executable, script, str(broken)], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(malformed.returncode, 1)
-        self.assertRegex(malformed.stderr, r"不是合法的 JSON：第 \d+ 行第 \d+ 列")
+        self.assertRegex(malformed.stderr, r"manifest is not valid JSON: line \d+, column \d+")
         self.assertNotIn("Traceback", malformed.stderr)
 
     def test_help_shows_a_complete_example(self):
@@ -1336,7 +1335,7 @@ finally{clearTimeout(deadline);chrome.kill();}
         self.assertEqual(json.loads(run.stdout)["hidden"], True)
 
         # 2. Explicit https catalog in zh and en -> visible with localized text
-        for lang, expected_text in (("zh", "查看全部风格 ↗"), ("en", "All styles ↗")):
+        for lang, expected_text in (("zh", "Browse all styles ↗"), ("en", "All styles ↗")):
             with self.subTest(lang=lang):
                 self.data["lang"] = lang
                 self.data["catalog"] = "https://example.com/catalog"

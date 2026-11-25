@@ -26,14 +26,14 @@ export function findChrome() {
     const r = spawnSync(process.platform === "win32" ? "where.exe" : "which", [name], { encoding: "utf8" });
     if (r.status === 0 && r.stdout.trim()) return r.stdout.trim().split(/\r?\n/)[0];
   }
-  throw new Error("没找到 Chrome、Chromium 或 Edge；安装其一，或用环境变量 CHROME_PATH 指定路径。");
+  throw new Error("Chrome, Chromium, or Edge was not found. Install one, or set its path with CHROME_PATH.");
 }
 
 export function createChrome({ timeoutMs = ms => ms, prefix = "oil-browser-", label = "browser" } = {}) {
   const chromePath = findChrome();
   let profile, chrome, handedOff;
-  // 启动的那个进程不一定是真正的浏览器：有的版本把浏览器交给另一个进程后自己退出。
-  // 所以关闭时先让浏览器自己退出，再按本次临时目录的名字找还活着的进程。
+  // The launched process is not always the browser itself; some versions hand off to another process and exit.
+  // On shutdown, ask the browser to exit first, then find any remaining processes by this run's temporary directory.
   function closeBrowser(ws) {
     return new Promise((ok) => {
       const socket = ws, timer = setTimeout(() => ok(false), 3000);
@@ -52,7 +52,7 @@ export function createChrome({ timeoutMs = ms => ms, prefix = "oil-browser-", la
     return (r.stdout || "").split("\n").filter((line) => line.includes(name)).map((line) => Number(line.trim().split(/\s+/)[0])).filter((pid) => pid && pid !== process.pid);
   }
   function killProfileProcesses() {
-    // 查两遍：第一遍之后才冒出来的子进程也要关掉。
+      // Check twice so child processes that appear after the first pass are closed too.
     for (let pass = 0; pass < 2; pass++) {
       const pids = profileProcesses(); if (!pids.length) return;
       for (const pid of pids) { try { process.kill(pid, "SIGKILL"); } catch {} }
@@ -62,10 +62,11 @@ export function createChrome({ timeoutMs = ms => ms, prefix = "oil-browser-", la
     if (!profile) return;
     const remove = (maxRetries) => rmSync(profile, { recursive: true, force: true, maxRetries, retryDelay: 100 });
     try {
-      // 浏览器不是启动的那个进程时，连接断开不等于它已经退出，等不到它的退出事件，直接按目录名收尾。
+      // When the browser is not the launched process, a disconnected connection does not mean it exited.
+      // Its exit event may never arrive, so clean up directly by temporary-directory name.
       if (!closed || handedOff) killProfileProcesses();
       try { remove(5); } catch { killProfileProcesses(); remove(10); }
-    } catch (error) { console.error(`${label}：临时目录没删掉（${error.code || error.message}），可以稍后手动删除：${profile}`); }
+    } catch (error) { console.error(`${label}: Could not remove the temporary directory (${error.code || error.message}); you can delete it manually later: ${profile}`); }
     profile = undefined;
   }
   async function stopChrome(ws) {
@@ -93,8 +94,8 @@ export function createChrome({ timeoutMs = ms => ms, prefix = "oil-browser-", la
       const poll = setInterval(() => { const url = fromPortFile(); if (url) finish(null, url); }, 100);
       const onData = (d) => { buf += d; const m = buf.match(/DevTools listening on (ws:\/\/\S+)/); if (m) finish(null, m[1]); };
       const onError = (e) => finish(e);
-      // 浏览器可能已经交给另一个进程，端口文件稍后才出现，所以不马上判失败。
-      const onExit = () => { handedOff = true; exited = setTimeout(() => finish(new Error("浏览器提前退出")), timeoutMs(10000)); };
+      // The browser may have been handed off to another process, so the port file may appear later. Do not fail immediately.
+      const onExit = () => { handedOff = true; exited = setTimeout(() => finish(new Error("Browser exited early")), timeoutMs(10000)); };
       function finish(error, url) {
         clearTimeout(timer); clearTimeout(exited); clearInterval(poll);
         chrome.stderr.off("data", onData); chrome.off("error", onError); chrome.off("exit", onExit);

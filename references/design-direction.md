@@ -1,233 +1,233 @@
-# 设计方向
+# Design direction
 
-只有主入口、当前任务或领域路径明确要求时才读取本文件。方向已定时只处理受影响的部分；领域提供了替代产物时沿用替代路径，不用本文件重新建立前置门槛。
+Read this file only when the main entry, current task, or domain workflow explicitly requires it. Once a direction is set, work only on affected parts. If the domain provides an alternative deliverable, follow that path instead of reintroducing prerequisites from this file.
 
-## 目录导航
+## Contents
 
-- [认品类，拆标杆](#认品类拆标杆)（产品参考与交互参考分开）
-- [先删减，锁定主角与主动作](#先删减锁定主角与主动作)
-- [先定调性，再求差异](#先定调性再求差异)（含 [模糊词翻译](#模糊词必须翻译)）
-- [用生成引擎起方向](#用生成引擎起方向)（含 [独立概念生成与把关](#独立概念生成与把关)）
-- [定色彩](#定色彩)
-- [定首屏骨架](#定首屏与工作区骨架)（[说服型骨架](direction-persuasion.md)）
-- [方向卡](#方向卡)
-- [差异检验](#差异检验)
-- [北极星与呼应](#北极星与呼应)
-- [让人记住的一刻](#让人记住的一刻)
-- [参考怎样转为设计决定](#参考怎样转为设计决定)
-- [小样、选择与品味](#小样选择与品味)
+- [Identify the category and analyze exemplars](#identify-the-category-and-analyze-exemplars) (separate product references from interaction references)
+- [Reduce and define the visual lead and primary action](#reduce-and-define-the-visual-lead-and-primary-action)
+- [Set the tone before seeking differentiation](#set-the-tone-before-seeking-differentiation) (including [Translate vague terms](#translate-vague-terms))
+- [Generate directions from a creative engine](#generate-directions-from-a-creative-engine) (including [Independent concept generation and review](#independent-concept-generation-and-review))
+- [Set the colors](#set-the-colors)
+- [Define the hero and workspace structure](#define-the-hero-and-workspace-structure) ([persuasive-page structures](direction-persuasion.md))
+- [Direction card](#direction-card)
+- [Test for differentiation](#test-for-differentiation)
+- [North star and visual echoes](#north-star-and-visual-echoes)
+- [Create a memorable moment](#create-a-memorable-moment)
+- [Turn references into design decisions](#turn-references-into-design-decisions)
+- [Mockups, choices, and taste](#mockups-choices-and-taste)
 
-方向的目标是“这个品类里最好的团队会这样做，而且做出了这个产品自己的样子”；只是“和模型的默认不一样”还不够。高级感来自一套语言的完整和细节，不来自题材少见。
+The goal is “what the best team in this category would make, with a distinct identity for this product.” Merely differing from the model's default is not enough. A premium feel comes from a complete and detailed visual language, not an unusual subject.
 
-方向里的题材、材质、场景、字体和配色，每次都从当前产品的内容、受众和使用场合里推出；想到的方向和常见的“网红风格”撞上时，要能说出来自这个产品的理由，否则重选。
+Derive each direction's subject, materials, setting, typography, and colors from the product's content, audience, and context of use. If an idea resembles a trendy, overused style, explain why it fits this product or choose another direction.
 
-## 认品类，拆标杆
+## Identify the category and analyze exemplars
 
-先写下本产品的事实：用户、品牌、任务、真实内容与对象、使用场合、设备、已有素材、技术条件和交付限制。设备写明主视口与支持范围；用户没指定时，按主要使用场景选一个主视口。缺什么就标未知，不拿参考产品的内容补成自己的事实。再认清品类，看一线产品怎样建立用户已经期待的结构和完成度；后面的调性与概念只能在这块地板之上偏离，并说出产品理由。
+First record the product facts: users, brand, tasks, real content and objects, context of use, devices, available assets, technical conditions, and delivery constraints. Specify the primary viewport and supported range; if the user did not specify one, choose it based on the main use case. Mark unknowns as unknown rather than treating reference-product content as facts about this product. Then identify the category and study how leading products establish the structure and quality users expect. Later tone and concepts may depart from this baseline only with a product-specific reason.
 
-产品参考和交互参考分开选、分开记。可以来自同一家，也可以选择不同产品，但两类证据不能合成一份“干净、好用”的印象。按四步做：
+Choose and record product references and interaction references separately. They may come from the same product or different products, but do not combine their evidence into a vague impression such as “clean and easy to use.” Follow four steps:
 
-1. **说出品类和产品参考。** 写下品类，再选风格最鲜明的两三家，不一定是最有名的。产品参考回答首屏有什么、内容怎样组织、视觉身份怎样成立。
-2. **拿到真实画面，拆产品参考。** 用宿主的浏览器或搜索取首屏和关键内容的真实画面，存进任务目录，对着图拆，不凭记忆写。页面打不开或 404 时换地址再试一次，还不行就换一家；拿到两家的真实画面就够。拆成 6–10 条看得见的要素，每条写“是什么样、为什么这样做”：内容层级、首屏骨架、字体、颜色、图标与素材、文案语气，以及它们服务的使用场合。只有“干净、留白、一种强调色”就是没拆到位，换一家重拆。确实拿不到画面时，在方向卡“产品参考与取舍”写明“未看图，凭记忆”，并把字体、色彩、主视觉三栏标为待验证。
-3. **单独拆交互参考。** 选核心动作做得成熟的一家，取从入口到结果的真实画面或录屏，写下“触发 → 对象变化 → 反馈 → 下一状态”，以及任务涉及的关键状态；控件形状与手感只有怎样服务这条路径时才记。产品参考里没有出现的交互，不得凭它的视觉风格推断。拿不到真实证据时，在“交互参考与取舍”标明，并把核心交互标为待验证。
-4. **分别决定留什么、换什么。** 拿本产品的受众、内容、任务和使用场合逐条对照：理由同样成立的留下，理由不成立的换掉。产品侧的取舍写进“产品参考与取舍”，操作与状态侧的取舍写进“交互参考与取舍”，不互相代替。
+1. **Name the category and product references.** State the category, then choose two or three products with distinctive styles; they need not be the most famous. Product references show what appears in the hero, how content is organized, and how visual identity is established.
+2. **Get real screenshots and analyze the product references.** Use the host browser or search to capture the hero and key content. Save them in the task directory and analyze the images instead of relying on memory. If a page fails to load or returns 404, try another address once; if it still fails, choose another product. Real screenshots from two products are enough. List 6–10 visible traits, each explaining what it looks like and why it may be used: content hierarchy, hero structure, typography, color, icons/assets, copy tone, and the context they serve. “Clean, whitespace, one accent color” is not specific enough; analyze another product. If screenshots truly cannot be obtained, mark “not viewed; based on memory” in the direction card's “Product references and tradeoffs” and mark typography, color, and visual lead as unverified.
+3. **Analyze interaction references separately.** Choose a product with a mature version of the key action. Capture real screens or a recording from entry to outcome, and record `trigger → object change → feedback → next state` and the relevant task states. Note control shape and feel only when they serve this path. Do not infer interactions absent from the product reference based on its visual style. If real evidence is unavailable, state that in “Interaction references and tradeoffs” and mark the core interaction as unverified.
+4. **Decide separately what to keep and change.** Compare each reference element with this product's audience, content, task, and context. Keep elements supported by the same rationale; replace those that are not. Record product decisions under “Product references and tradeoffs” and interaction/state decisions under “Interaction references and tradeoffs”; neither replaces the other.
 
-拆的时候分清三样东西：
+Distinguish three things during analysis:
 
-- **基线**：用户已经期待的结构，例如画廊里作品先行、筛选在顶部，商店里购物车在右上角。沿用它，用户不用重新学。
-- **套路**：这个品类人人都在用的默认版式。一轮方向里至少一个要打破它，见“差异检验”。
-- **撞脸**：字体、配色、主视觉和图标都和某个标杆一样，只换了名字。任何方向都不允许。
+- **Baseline**: A structure users already expect, such as artwork first with filters at the top in a gallery, or a cart at the upper right in a store. Keep it so users do not have to relearn it.
+- **Convention**: A default layout used throughout the category. Break at least one convention in each direction round; see “Test for differentiation.”
+- **Lookalike**: Typography, colors, visual lead, and icons all match an exemplar with only the name changed. No direction may do this.
 
-## 先删减，锁定主角与主动作
+## Reduce and define the visual lead and primary action
 
-拆完参考，先为首屏和每个关键状态各写两句：**唯一主角是什么；唯一主动作是什么。** 重复解释、同权重的次要动作和没有任务贡献的装饰先删或降级；对象名称、判断依据、当前状态和主动作不能当作多余内容删掉。其他动作保留时写清怎样降级，再写一条 `主动作 → 主角或对象变化 → 状态反馈`，确认动作有可见结果。
+After analyzing references, write two statements for the hero and each key state: **what is the single visual lead, and what is the single primary action?** Remove or demote repeated explanations, secondary actions with equal weight, and decoration that does not support the task. Do not remove object names, decision criteria, current state, or the primary action as “extra content.” If other actions remain, explain how they are demoted, then write `primary action → visual lead or object changes → state feedback` to confirm the action has a visible outcome.
 
-## 先定调性，再求差异
+## Set the tone before seeking differentiation
 
-从产品的题材、受众、品牌语气和使用场合推出调性。用五个刻度描述，每个刻度都写出依据：
+Derive tone from the product's subject, audience, brand voice, and context of use. Describe it with five scales and state the evidence for each:
 
-| 刻度 | 两端 | 在画面上看什么 |
+| Scale | Ends | What to inspect in the visual |
 | --- | --- | --- |
-| 能量 | 安静 ↔ 喧闹 | 饱和度、对比、元素是否碰撞 |
-| 完成度 | 粗粝 ↔ 精致 | 边缘处理、颗粒与噪点、对齐是否严格 |
-| 密度 | 疏 ↔ 密 | 留白尺度、叠层、网格纪律 |
-| 分量 | 轻 ↔ 重 | 字重、色块面积、阴影硬度 |
-| 严肃度 | 活泼 ↔ 庄重 | 圆角、插画语言、动效幅度 |
+| Energy | Quiet ↔ lively | Saturation, contrast, and whether elements collide |
+| Finish | Rough ↔ refined | Edge treatment, grain/noise, and alignment precision |
+| Density | Sparse ↔ dense | Whitespace, layering, and grid discipline |
+| Weight | Light ↔ heavy | Font weight, color-block area, and shadow hardness |
+| Seriousness | Playful ↔ formal | Corner radius, illustration style, and motion amplitude |
 
-取值写成“这个产品是什么 → 五个刻度各取哪一端”，依据来自它的受众、内容和使用场合。刻度两端的任何组合都可以完全成立，失败的是没有依据的默认：
+Write the choices as `what this product is → which end of each scale it uses`, supported by its audience, content, and context. Any combination of ends can work; the failure is an unsupported default:
 
-- 证据指向喧闹粗粝，交付的却是米色卡片、柔和阴影和大留白。这是最常见的失败，设计被磨回了模型默认的“安静高级”。
-- 反过来，为了显得有趣，给一个本该安静的产品硬加颗粒、撕纸边和粗边框。
+- The evidence points to something lively and rough, but the result uses beige cards, soft shadows, and generous whitespace. This common failure smooths the design back into the model's default “quiet luxury.”
+- Conversely, adding grain, torn-paper edges, and thick borders to a product that should be quiet just to make it seem interesting.
 
-证据已经锁定调性时，所有候选都留在这个调性里，在构图、色彩身份和主视觉上拉开差异。不要为了“平衡”放进一个安静极简的保底方案。只有证据确实模糊时，才让候选分布在不同调性上。
+When evidence establishes the tone, keep every candidate within that tone and differentiate them through composition, color identity, and visual lead. Do not add a quiet, minimal fallback for “balance.” Distribute candidates across different tones only when the evidence is genuinely ambiguous.
 
-### 模糊词必须翻译
+### Translate vague terms
 
-“高级、精致、克制、史诗、有文学感、简洁”不能当作设计理由。用户或你自己说出这类词时，先翻译成可观察的决定：
+Words such as “premium,” “refined,” “restrained,” “epic,” “literary,” and “simple” are not design rationales. When the user or you uses one, translate it into an observable decision:
 
-| 模糊词 | 翻译成什么 |
+| Vague term | Translate into |
 | --- | --- |
-| 高级 | 先说清是哪一种高级，再决定字体的对比、分隔的方式、间距的尺度和色相的数量。只说高级什么也没决定 |
-| 精致 | 公差：字距怎么调、对齐到几像素的网格、阴影最多几级、色相最多几种 |
-| 克制 | 饱和度预算，例如强调色不超过画面 10%；动效幅度上限；色相数量上限 |
-| 史诗 | 尺度：展示字多大、主图占多少面积、明暗对比多强 |
-| 文学感 | 字族的性格、行长、行高和配色，各取什么值 |
-| 粗糙 | 用哪些手段，各用到什么程度，例如错位多少像素、旋转多少度 |
-| 简洁 | 密度档位，以及删掉什么、为什么删。简洁是结果，不是指令 |
+| Premium | Specify what kind of premium, then define type contrast, separators, spacing scale, and number of hues. Saying only “premium” decides nothing. |
+| Refined | Define tolerances: letter spacing, pixel grid alignment, maximum shadow levels, and maximum number of hues. |
+| Restrained | Set a saturation budget (for example, accent color covers at most 10% of the visual), maximum motion amplitude, and maximum number of hues. |
+| Epic | Define scale: display type size, visual-lead area, and light/dark contrast. |
+| Literary | Specify typeface character, line length, line height, and color. |
+| Rough | State which techniques to use and to what degree, such as offset in pixels or rotation in degrees. |
+| Simple | Define the density level and what to remove, with reasons. Simplicity is an outcome, not an instruction. |
 
-翻译不出可观察决定的词，从理由里删掉。
+Remove any term from the rationale if it cannot be translated into an observable decision.
 
-动效与交互上的模糊词同样必须翻译为具体模式：
+Translate vague terms about motion and interaction into concrete patterns too:
 
-| 动效模糊词 | 翻译成什么 |
+| Vague motion term | Translate into |
 | --- | --- |
-| 滚的时候动起来 | 先分清是滑动触发还是滑动驱动，见 [滚动叙事](scroll-narrative.md) 的“滚动交互的两种模式”；未明确时按单向一次性处理 |
-| 切页面丝滑一点 | 选定转场模式：遮罩式、交叠式还是共享元素，取舍和时长见 [动效](motion.md) 的“整页转场的稳定性取舍” |
-| 背景有立体感 | **分层视差**：前后景的速度差和哪些层不做视差，按 [滚动叙事](scroll-narrative.md) 的“视差与一镜到底” |
-| 首屏要有冲击力 | 明确首屏单一主角（大字排版、一件实物、核心 3D 或视频），不堆砌次要修饰；进场时长见 [动效](motion.md) 的“时长和幅度” |
+| “Make it move while scrolling” | Decide whether scrolling triggers or drives the motion; see “Two scroll interaction modes” in [Scroll narrative](scroll-narrative.md). If unspecified, treat it as one-way and one-time. |
+| “Make page transitions smoother” | Choose a transition: masking, overlap, or shared element. See “Tradeoffs for stable full-page transitions” in [Motion](motion.md) for tradeoffs and duration. |
+| “Give the background depth” | Use **layered parallax**: specify relative speeds and which layers remain fixed. See “Parallax and continuous shots” in [Scroll narrative](scroll-narrative.md). |
+| “Make the hero impactful” | Choose a single visual lead (large typography, a physical object, core 3D, or video) without piling on secondary decoration. See “Duration and amplitude” in [Motion](motion.md) for entrance timing. |
 
-## 用生成引擎起方向
+## Generate directions from a creative engine
 
-需要主 Agent 起新概念时，按下面的独立概念流程执行。用户已经给定完整概念时不重起；入口已经指定概念专项时，采用专项的产出，不重复派通用概念子 Agent，但仍由主 Agent 选择并执行独立把关。
+When the main agent needs to create a new concept, use the independent concept workflow below. Do not restart when the user has already provided a complete concept. If the entry specifies a specialized concept task, use its deliverables instead of delegating another general-purpose concept agent; the main agent still selects and arranges an independent review.
 
-### 独立概念生成与把关
+### Independent concept generation and review
 
-1. **主 Agent 只备事实包。** 写产品事实、用户与品牌约束、主角与主动作、必须保留的交互基线，以及素材、技术和设备限制。不给主 Agent 已想到的方向或偏好的风格。
-2. **全新子 Agent 出概念。** 至少派一个没有本任务历史的新子 Agent；能并行时按不同事实角度分派多个。只给事实包，不给标杆截图、主 Agent 的想法或其他子 Agent 的结果。收齐至少三个候选，每个交回：一句概念、核心动作怎样完成、主视觉与关键素材、一个记忆点、资产与技术依赖。至少一个候选直接从本产品特有对象或动作长出，不从标杆派生。
-3. **主 Agent 选择。** 按任务路由确定的对外方向数量选择：默认选一个，明确探索多个时才选多个；内部候选至少三个的要求不因此减少。不先内定答案再让子 Agent 佐证，也不把重复概念换词照收。为选中概念各选一个生成引擎、写成方向卡，再按“差异检验”先过适配与落地门槛。
-4. **另一位全新评审者否决或放行。** 评审者不能是概念子 Agent，只拿事实包、用户约束和选中的方向卡，不拿主 Agent 的推荐。逐张写“通过 / 退回 + 理由”：检查受众、品牌与任务适配，核心交互，资产与技术成本，设备约束，以及六项差异；多个方向都只会顺着同一家标杆换皮，或存在陪跑方向时整组退回。主 Agent 修完后交同一评审者复核，全部通过才发给用户或制作首屏，不自行忽略退回意见。这一步只审概念、方向卡和灰度，不打视觉分，也不替代真实画面评审。
+1. **The main agent prepares only a fact pack.** Include product facts, user and brand constraints, the visual lead and primary action, interaction baselines that must remain, and asset, technical, and device constraints. Do not include directions or stylistic preferences the main agent has already considered.
+2. **A fresh sub-agent develops concepts.** Assign at least one sub-agent with no history on this task; when parallel work is available, assign multiple agents different fact angles. Provide only the fact pack, not exemplar screenshots, the main agent's ideas, or other agents' results. Collect at least three candidates. Each must return a one-sentence concept, how the core action works, the visual lead and key assets, one memorable moment, and asset/technical dependencies. At least one candidate must grow directly from an object or action unique to this product, not from an exemplar.
+3. **The main agent selects.** Choose the number of external directions defined by task routing: one by default, multiple only for explicit exploration. The requirement for at least three internal candidates still applies. Do not predetermine an answer and ask agents to endorse it; do not accept repeated concepts with only wording changes. Choose a creative engine for each selected concept, create direction cards, then pass the fit and feasibility gates in “Test for differentiation.”
+4. **A different fresh reviewer rejects or approves.** The reviewer cannot be a concept agent. Provide only the fact pack, user constraints, and selected direction cards, not the main agent's recommendation. For each card, record “approve / return + reason.” Check audience, brand and task fit, core interaction, asset and technical cost, device constraints, and all six differentiation criteria. Return the whole set if every direction merely re-skins the same exemplar or includes a token option. After revisions, ask the same reviewer to recheck; share with the user or build the hero only when every direction passes. Do not disregard returned feedback. This step reviews concepts, direction cards, and grayscale layouts only; it does not score visual polish or replace a review of real screens.
 
-宿主不能派子 Agent 时，主 Agent 按同样的输入和交付项自己完成，并在设计说明标明“未独立生成概念与把关”；适配和落地门槛仍照做，不声称独立评审。
+If the host cannot assign sub-agents, the main agent completes the same inputs and deliverables itself and marks “concepts not independently generated or reviewed” in the design notes. Apply the fit and feasibility gates, but do not claim an independent review.
 
-### 把概念翻译成生成引擎
+### Turn a concept into a creative engine
 
-每个方向都从一个具体的引擎出发，而不是从形容词出发，不同方向最好用不同的引擎。引擎的内容来自这个产品的证据：受众、内容、使用场合和品牌已有的资产。
+Start each direction from a concrete creative engine rather than an adjective; different directions should preferably use different engines. Derive the engine from evidence about the product: its audience, content, context of use, and existing brand assets.
 
-- **材质 × 环境**：一种材质放在一个具体的环境里。由它推出光照、深度、边缘的处理和动效的阻尼。
-- **一个具体场景**：一个有时间、地点和光线的场景。由场景里的光线、声音、材料和节奏推出质感和动效速度。适合情绪型工具。
-- **角色原型**：给产品一个具体的性格，让性格决定字体和动作。
-- **一场设计运动或文化语法**：选一个和产品的题材、受众或地域有真实联系的设计运动或视觉传统，借用它的语法，而不是贴它的图案。
-- **其他领域的整套表现形式**：把另一个领域的媒介或器物的表达方式借过来。只借它最有辨识度的一两个手法，页面本身仍是原来的体裁；不把那个媒介的部件一件件搬来，那会变成道具堆砌。
-- **打破一个具体常规**：改变比例、阅读顺序或操作组织，同时保持可读、可学、功能完整和目标设备可执行；不把刺眼色彩或失控构图当作引擎。
+- **Material × setting**: Place one material in a specific setting. Derive lighting, depth, edge treatment, and motion damping from it.
+- **A specific scene**: Set a scene with a time, place, and lighting. Derive texture and motion speed from its light, sound, materials, and rhythm. This suits mood-focused tools.
+- **Character archetype**: Give the product a specific personality and let it shape typography and motion.
+- **A design movement or cultural visual language**: Choose a movement or visual tradition genuinely connected to the product's subject, audience, or region. Borrow its visual grammar, not its motifs.
+- **A complete expressive form from another field**: Borrow how another field's medium or object communicates. Use only one or two of its most recognizable techniques while keeping the page in its original genre; copying every part of the medium becomes prop clutter.
+- **Break a specific convention**: Change proportions, reading order, or interaction structure while keeping the result readable, learnable, complete, and usable on the target device. Do not use glaring color or uncontrolled composition as the engine.
 
-引擎决定结构、手感、质感和动效；颜色按下一节单独定。
+The engine determines structure, feel, texture, and motion. Choose color separately in the next section.
 
-## 定色彩
+## Set the colors
 
-产品自己的品牌资产、实物和内容画面是颜色的第一来源；主视觉就是产品实物时，主色可以直接从实物里取。没有现成主色时，不要直接拿生成引擎里那种材质或场景的固有色当主色——隐喻一落到黄铜、木纹或暗房，不同的产品最后就会撞进同一组颜色。按三步定：
+The product's own brand assets, physical objects, and content are the first sources for color. If the visual lead is the product itself, take the main color directly from it. When there is no existing color, do not use the inherent color of a material or setting from the creative engine as the main color: metaphors such as brass, wood grain, or a darkroom can push different products into the same palette. Set colors in three steps:
 
-1. 先写两行，几个方向共用：这个品类最顺手的默认配色是什么，写出底色和强调色；拆过的标杆各占了哪个色相和明暗。
-2. 每个方向定一套不同的色相和明暗，或明确的黑白，用一句写它来自这个产品的什么：内容、受众或品牌资产。避开刚拆过的标杆配色；至少一个方向跳出这个品类的默认配色。
-3. 写出至少三层：底色、主强调色，以及由它们派生的选中底、描边和禁用态。
+1. Write two shared lines for all directions: the category's most familiar default palette (including background and accent colors), and the hues/lightness used by each analyzed exemplar.
+2. Give each direction a distinct hue/lightness palette, or an intentional black-and-white scheme. State in one sentence which product evidence informed it: content, audience, or brand assets. Avoid the analyzed exemplars' palettes; at least one direction must depart from the category default.
+3. Specify at least three layers: background, primary accent, and derived selected, outline, and disabled colors.
 
-黑白灰加一种强调色，甚至完全不用彩色，也是完整的色彩身份，这时颜色交给内容：产品截图、用户的照片、一张画。几个方向之间不按明暗分：头号失败是“一个亮、一个暗、一个暖”，每个方向要有自己的色相家族或材质感，明暗只是结果。
+Black, white, and gray with one accent—or even no color—is a complete color identity. In that case, let content provide color: product screenshots, user photos, or an artwork. Do not distinguish directions only by lightness. A common failure is “one bright, one dark, one warm.” Each direction needs its own hue family or material character; lightness is only an outcome.
 
-## 定首屏与工作区骨架
+## Define the hero and workspace structure
 
-唯一主角与主动作、概念和关键素材来源确定后，先画灰度结构，再把它实现成有视觉细节的首屏。每个方向只画主视口首屏：只用灰阶块、必要文字和动作标记，写出内容层级、对象位置、状态反馈与阅读起点；唯一主角的视觉权重最高，唯一主动作紧邻它或紧随其后，其他动作降级。核心动作会改变状态时，补操作前后两张。只有另一端会改变布局或输入时，才补那一端的灰度；否则留到实现后检查，不在概念阶段写两套方案。
+Once the visual lead, primary action, concept, and key asset sources are set, sketch the grayscale structure before implementing a detailed hero. Sketch only the primary viewport for each direction, using grayscale blocks, necessary text, and action markers. Show content hierarchy, object placement, state feedback, and reading order. Give the visual lead the greatest weight; place the primary action next to or immediately after it, and demote other actions. If the key action changes state, include before-and-after sketches. Add a grayscale sketch for the other device only if its layout or input changes; otherwise verify it after implementation rather than creating two concept-stage solutions.
 
-灰度里分不清主角、主动作或状态变化时，重新取舍主次；结构相同就先重写结构，不等字体、色彩和主视觉来救。除概念已经确定的标题外，其余文案在骨架后写并适应骨架。按页面类型选结构：
+If the visual lead, primary action, or state change is unclear in grayscale, reconsider their hierarchy. If structures are identical, rewrite the structure instead of relying on typography, color, or imagery to distinguish them. Except for headings already defined by the concept, write copy after the structure and adapt it to the layout. Choose a structure by page type:
 
-- **来听一句话、看一张画、被说服的页面**（落地页、品牌页、产品发布页、展览页）：
-  从 8 种首屏骨架里选，跳出左右分栏默认模板。详见 [说服型页面首屏骨架](direction-persuasion.md)。
-- **来看内容、挑东西或处理对象的页面**（画廊、商店、信息流、文档、作品集、工具和后台）：
-  首屏就是第一排内容本身或工作区。标题、当前范围、状态和全局筛选并成一排紧凑顶栏，第一排内容要完整出现在首屏；不放首屏口号，也不放解释这个页面是干什么的段落。多模块工作台在桌面主视口内同时露出主数据、判断依据和下一步动作，核心模块和主表前几行不被推出首屏；同一个数只出现一次。汇总数字和明细对得上；完整详情与日志在选中对象后滑出或展开，不用多层小卡片和满屏彩色标签把桌面塞满。
-- **两种都有时**（例如商店首页顶上有活动横幅）：以用户最常来做的事为准，横幅可以留，但不能把第一排内容推出首屏。
+- **Pages that invite visitors to hear an idea, see artwork, or be persuaded** (landing pages, brand pages, product launches, exhibitions):
+  Choose one of eight hero structures and move beyond the default two-column template. See [Hero structures for persuasive pages](direction-persuasion.md).
+- **Pages for browsing, choosing, or managing objects** (galleries, stores, feeds, documents, portfolios, tools, and admin panels):
+  Make the first row of content or the workspace itself the hero. Combine the heading, current scope, status, and global filters into a compact top bar. Show the first row of content completely in the hero; do not add a hero slogan or explanatory paragraph. On a desktop workbench with multiple modules, show the primary data, rationale, and next action together in the primary viewport. Keep the core module and first rows of the main table visible. Show each number only once, and keep summaries consistent with details. Reveal full details and logs when an object is selected; do not fill desktop with nested small cards and colored labels.
+- **When both types appear** (for example, a promotional banner above a store homepage), prioritize what users visit to do most often. A banner may remain, but it must not push the first row of content below the fold.
 
-## 方向卡
+## Direction card
 
-每个方向写一张方向卡，每项都填具体选择，不填形容词。明确探索并制作多个首屏时，调性、产品参考与取舍、交互参考与取舍几个方向共用一份（候选分布在不同调性上时，调性各填各的）；每个方向先填北极星、主角与主动作、生成引擎、首屏骨架、字体、色彩、主视觉、图标、控件语法、核心交互、记忆点、资产与技术，其余各栏在方向选定后、做完整页面之前补齐。派生版式时，每个版式变体只重写首屏骨架、页面结构和主视觉三栏：
+Create a direction card for each option and fill it with concrete choices, not adjectives. When explicitly exploring and building multiple heroes, share tone, product references/tradeoffs, and interaction references/tradeoffs across the directions (fill tone separately if candidates span different tones). First fill in the north star, visual lead and primary action, creative engine, hero structure, typography, color, visual lead, icons, control language, core interaction, memorable moment, and assets/technology. Complete the remaining fields after selecting a direction and before building the full page. When deriving layout variants, rewrite only the hero structure, page structure, and visual lead:
 
-| 字段 | 要写到的程度 |
+| Field | Required detail |
 | --- | --- |
-| 北极星 | 一句能指导取舍的意图：给人的第一感受是什么，整页围绕什么展开 |
-| 主角与主动作 | 首屏唯一主角、唯一主动作、动作后的可见结果；其他动作怎样降级 |
-| 调性 | 五个刻度的取值及依据 |
-| 产品参考与取舍 | 品类、参考来源与真实画面路径（没看图就写“未看图，凭记忆”）；内容、骨架和视觉身份分别沿用、换掉什么，为什么 |
-| 交互参考与取舍 | 核心交互参考与真实画面或录屏路径；按“触发 → 对象变化 → 反馈 → 下一状态”写借鉴什么，关键状态怎样调整，没有真实证据就标明 |
-| 生成引擎 | 用了哪一种，具体是什么，来自这个产品的什么证据 |
-| 首屏骨架 | 先写用户来首屏看什么。内容页写首屏能看到几个对象、页头占几行；说服型页面写从骨架表里选的哪一种。附主视口灰度线框：每块是什么、占多大面积、阅读从哪里开始，主动作和状态反馈在哪里 |
-| 页面结构 | 首屏以下怎么组织，例如单列沉浸滚动，或导航、内容、详情三栏 |
-| 各区块的形式 | 首屏以下每个主要区块（产品实样、功能、价格、隐私、结尾等）在这个方向里长成什么东西。形式从生成引擎推出，不是同一个模块换颜色 |
-| 字体 | 具体字族、字重和尺度关系：展示、正文、数字各用什么，相差多大 |
-| 色彩 | 按“定色彩”写：十六进制色值及用途，至少三层，再加一句它来自这个产品的什么 |
-| 主视觉 | 哪张图或哪个图形承担情绪与识别，来自复用、生成还是排版本身 |
-| 图标 | 用哪一套、什么描边粗细和端点，或者不用图标、改用字符和编号 |
-| 控件语法 | 按钮、输入、选中、标签、状态和动效共用的一套形状和手感，用一句话写清，例如圆角多大、描边多粗、按下时怎样变化 |
-| 核心交互 | 用户从什么入口做一个主动作，对象怎样变化、看到什么反馈、进入什么状态；涉及哪些关键状态 |
-| 记忆点 | 集中发力的一两处：在哪个时刻或位置，用什么材质、动作或画法，见“让人记住的一刻” |
-| 资产与技术 | 关键素材的来源、数量与制作成本，交互或渲染需要的技术与现有依赖；哪一项超出现有条件就换方案，不写成待以后解决 |
-| 动效 | 手感用“一个拟声词 + 一个实物的动作”来写，实物从这个产品的领域里找；三处基本动效各怎么动、怎样彼此呼应；落地页类页面再写滚动分镜（区块出场、选了哪种滑动驱动的叙事），见 [滚动叙事](scroll-narrative.md)。见 [动效](motion.md) |
-| 结构性突破 | 改变首屏结构的那一处偏离常规，以及它怎样放大北极星。手写批注、质感按钮、划线这类局部细节不算 |
-| 放弃什么 | 这个方向主动不要的常见做法 |
+| North star | One decision-guiding intent: the first impression and what the page revolves around. |
+| Visual lead and primary action | The single visual lead and action in the hero, the visible result after the action, and how other actions are demoted. |
+| Tone | Values for all five scales and the evidence for each. |
+| Product references and tradeoffs | Category, reference sources, and path to real screenshots (write “not viewed; based on memory” if they were not seen). State what to keep or change in content, structure, and visual identity, and why. |
+| Interaction references and tradeoffs | Core interaction reference and path to screenshots or recordings. Record what is borrowed as `trigger → object change → feedback → next state` and how key states are adapted. Mark missing real evidence. |
+| Creative engine | Which engine, what it is specifically, and what product evidence it comes from. |
+| Hero structure | First state what users come to see. For content pages, state how many objects appear and how many rows the header uses; for persuasive pages, choose a structure from the table. Attach a grayscale wireframe for the primary viewport showing each block, its area, reading order, primary action, and state feedback. |
+| Page structure | How the page is organized below the hero, such as immersive single-column scrolling or three columns for navigation, content, and details. |
+| Section treatments | What each major section below the hero (product example, features, pricing, privacy, ending, etc.) becomes in this direction. Derive its treatment from the creative engine instead of recoloring the same module. |
+| Typography | Specific typefaces, weights, and scale relationships for display type, body copy, and numbers. |
+| Color | Follow “Set the colors”: hex values and uses for at least three layers, plus a sentence on what product evidence informed them. |
+| Visual lead | The image or graphic that carries emotion and recognition, and whether it is reused, generated, or built through layout. |
+| Icons | Which set, stroke weight, and endpoints to use—or whether to replace icons with characters or numbering. |
+| Control language | One shared shape and feel for buttons, inputs, selection, labels, states, and motion. For example, specify corner radius, border weight, and press behavior. |
+| Core interaction | The entry point, primary action, object change, feedback, resulting state, and relevant key states. |
+| Memorable moment | One or two concentrated moments: when and where they occur and which material, action, or illustration is used. See “Create a memorable moment.” |
+| Assets and technology | Sources and quantities for key assets, production cost, technical needs for interaction/rendering, and existing dependencies. Change direction if anything exceeds available constraints; do not leave it as a future problem. |
+| Motion | Describe feel as “one sound effect + one physical action” from the product's domain. Specify how three basic motions work and echo one another. For landing pages, also include the scroll storyboard (section entrances and scroll-driven narrative mode); see [Scroll narrative](scroll-narrative.md) and [Motion](motion.md). |
+| Structural break | The one convention-breaking change to hero structure and how it amplifies the north star. Local details such as handwritten annotations, tactile buttons, or underlines do not count. |
+| What to omit | A common approach this direction intentionally avoids. |
 
-北极星、字体、色板和特征直接写进对比页 manifest，与画面一同展示。
+Write the north star, typography, palette, and defining traits directly into the comparison-page manifest so they appear with the visuals.
 
-## 差异检验
+## Test for differentiation
 
-方向卡写完、做首屏之前，先过适配与落地门槛，再比差异。只有一个方向也过同样门槛；有多个对外方向时每个都必须通过，任何一项不过就重写该方向，不降为陪跑：
+After completing direction cards and before building heroes, apply the fit and feasibility gates, then compare differences. A single direction must pass the same gates. When multiple directions are presented, every one must pass; rewrite any that fail rather than turning them into a token option:
 
-- **受众、品牌与任务适配**：逐项指向产品事实和用户约束，说不清适配依据就退回；不得故意做差来衬托推荐项。
-- **核心交互可走通**：从唯一主动作到对象变化和结果都有路径，关键状态有去向；只能描述风格、说不出操作结果就退回。
-- **资产与技术成本可落地**：关键素材有来源，制作数量与技术在任务授权、项目依赖和预算内；指望尚未获得的素材、能力或依赖才能成立就退回。
-- **设备与输入可执行**：主视口的灰度、输入和反馈已写清；另一端会改变结构或输入时已补方案。不把已知的设备问题留给“后续适配”，没有设备差异时不另写响应式说明。
+- **Audience, brand, and task fit**: Link each choice to product facts and user constraints. Return a direction when its fit cannot be explained; do not deliberately weaken one to make a recommended option look better.
+- **Core interaction is complete**: There is a path from the single primary action through object change to result, and key states have transitions. Return a direction that describes only a style and cannot explain an operational outcome.
+- **Asset and technical costs are feasible**: Key assets have sources; quantities and technology fit the task's authorization, project dependencies, and budget. Return a direction that depends on assets, capabilities, or dependencies not yet available.
+- **Device and input are usable**: The primary viewport's grayscale layout, input, and feedback are clear. Include another-device solution if structure or input changes. Do not leave known device issues for “later adaptation”; omit separate responsive notes when device behavior does not differ.
 
-有多个对外方向时，还要并排比较首屏骨架、字体、色彩、主视觉、核心交互、记忆点六项。基于选定方向派生版式时只比版式，不强制重写核心交互；用户给了品牌规范时字体和配色可共用，其余规则照查：
+When presenting multiple directions, compare six items side by side: hero structure, typography, color, visual lead, core interaction, and memorable moment. When deriving layout variants from a selected direction, compare only the layouts; rewriting the core interaction is not required. When the user provides brand rules, typography and colors may be shared; apply the remaining rules as usual:
 
-- **比灰度线框，不比描述**：把各方向的主视口首屏线框并排比。描述不同、线框却都是同一结构，重选骨架；填了“页面结构”的候选，页面组织也不能完全相同、只换颜色和质感。
-- **视觉四项至多一项相同**：首屏骨架、字体、色彩、主视觉四项里，任意两个方向至多一项相同；否则换一个生成引擎重写。每个方向有自己的色相家族或黑白，不只按明暗区分，见“定色彩”。
-- **核心交互和记忆点也要比**：写出操作路径、对象变化、反馈和关键状态有何不同，以及用户最后会记住哪个动作或时刻。核心交互因任务必须相同时写明理由，不拿按钮换位冒充交互差异；骨架与核心交互相同、记忆点又只是装饰替换的，判定为同构换皮，直接退回，不进入对比页或推荐。
-- **至少一个明显不同，但全部适配可落地**：至少一个方向在骨架或核心交互上与其他方向明显不同，且所有对外方向都通过上面的门槛。差异来自解决任务的方式，不以极端颜色或构图取胜。
-- **至少一个打破品类套路**：在同一调性内，至少一个方向不用这个品类的默认版式。打破套路不等于抛弃基线。常见套路如下：
-  - 电商：大横幅、商品网格加页脚。
-  - 社交：底部标签栏、信息流加悬浮按钮。
-  - 落地页：主视觉、特性、用户评价，最后一个行动按钮。
-  - 聊天：左侧联系人，右侧消息。
-  - AI 与开发者工具：黑色背景、紫蓝发光弥散圆晕、浮空粒子与千篇一律的胶囊按钮。
-- **不撞脸**：把每个方向和它拆过的标杆并排看，撞脸就重做，定义见“认品类，拆标杆”。沿用基线不算撞脸。
-- **盲看**：遮住名字和说明只看画面，仍能说出每个方向带给人的不同感受。
+- **Compare grayscale wireframes, not descriptions**: Put all primary-viewport hero wireframes side by side. If descriptions differ but the wireframes have the same structure, choose new structures. When page structure is specified, candidates must not organize the page identically and differ only in color and texture.
+- **At most one shared item among four visual traits**: For any pair of directions, no more than one of these may be the same: hero structure, typography, color, and visual lead. Otherwise choose another creative engine and rewrite. Each direction needs its own hue family or black-and-white identity, not just a different lightness; see “Set the colors.”
+- **Compare interaction and memorable moments too**: State how the action path, object changes, feedback, and key states differ, and what action or moment users will remember. If the task requires identical core interactions, explain why; button placement is not an interaction difference. If the structure and interaction are the same and the memorable moment is only a decorative swap, return the set as a re-skin; do not put it on a comparison page or recommend it.
+- **At least one clearly different but feasible direction**: At least one direction must differ clearly in structure or core interaction, and every presented direction must pass the gates above. Differences should come from how the task is solved, not extreme colors or composition.
+- **At least one direction breaks a category convention**: Within the same tone, at least one direction must avoid the category's default layout. Breaking a convention does not mean abandoning the baseline. Common conventions include:
+  - E-commerce: large banner, product grid, and footer.
+  - Social: bottom tab bar, feed, and floating action button.
+  - Landing page: hero, features, testimonials, and a final call to action.
+  - Chat: contacts on the left, messages on the right.
+  - AI and developer tools: black background, glowing purple-blue blurred orb, floating particles, and identical pill buttons.
+- **Avoid lookalikes**: Put each direction beside the exemplars analyzed for it. Redo any lookalike; see “Identify the category and analyze exemplars.” Keeping the baseline is not a lookalike.
+- **Blind comparison**: Hide names and descriptions and inspect only the visuals. You should still be able to describe how each direction feels different.
 
-有多个首屏时，做出来后再比一次实际画面：在对比页并排看首屏，眯起眼睛只看明暗块面。块面的分布如果相似，比如都是左边一大块、右边一小块，即使字体和颜色都不同，也回到骨架表重做，不靠换装饰补救。
+When there are multiple heroes, compare the rendered results again after implementation. Put them side by side on the comparison page and squint to inspect only light and dark blocks. If the block distribution is similar—for example, a large block on the left and a small block on the right—return to the structure table and redo the layout, even if typography and colors differ. Do not try to fix this by changing decoration.
 
-## 北极星与呼应
+## North star and visual echoes
 
-北极星选定后，把它落成全页一致的关系：每一屏谁是主角，次要信息怎样退后，哪种排版或图形在全页重复出现形成节奏，哪一处用反差突出主操作。
+Once the north star is selected, express it through consistent relationships across the page: the lead on every screen, how secondary information recedes, which typographic or graphic patterns repeat to establish rhythm, and where contrast highlights the primary action.
 
-结构性突破要动的是结构，例如首屏的骨架、比例或阅读顺序，而不是多加一个装饰；它要么让主题更强，要么把人引向关键动作。精修的时候，别把有辨识度的选择磨平。新加的元素如果不能加强同一个意图，就不加。
+The structural break must change the structure—such as the hero's composition, proportions, or reading order—not merely add decoration. It should either strengthen the theme or guide people toward the key action. Do not polish away distinctive choices. Do not add an element unless it reinforces the same intent.
 
-## 让人记住的一刻
+## Create a memorable moment
 
-每个方向选一两处集中发力，其余保持安静。记忆点通常是一个组件的一次动作：结果、材质、光影、手感和节奏都做到位。
+Choose one or two moments per direction to emphasize and keep everything else quiet. A memorable moment is usually one action by one component, with its result, material, light, feel, and timing all carefully considered.
 
-去哪里找：
+Where to look:
 
-- **用户会做的动作。** 点按、拖动、切换、提交，比滚动更容易成为记忆点。
-- **关键时刻。** 付款成功、第一次完成任务、升级、删除、上传、等结果。这些时刻情绪最强，一个小动画的回报最高。
-- **边角页面。** 404、空状态、加载、页脚。没人期待，风险又低，最容易出彩。
-- **AI 在工作的时候。** 让过程看得见，进行中和做完的区别直接落在画面和内容变化上，不只靠转圈动画。
+- **Actions users perform.** Taps, drags, toggles, and submissions are more memorable than scrolling.
+- **Key moments.** Successful payment, completing a task for the first time, upgrading, deleting, uploading, or waiting for a result. These moments carry the most emotion, so a small animation can have a strong payoff.
+- **Peripheral pages.** 404, empty, loading, and footer states are unexpected and low-risk opportunities to delight.
+- **AI at work.** Make the process visible. Show the difference between in-progress and complete through changes in the visuals and content, not only a spinner.
 
-怎么想：
+How to approach them:
 
-- **让结果当场发生。** 状态切换不只换一个图标，而是让被影响的东西当场变化。用户看到的是结果，不是控件在表演。
-- **把数字画成看得见的量。** 百分比、时长、余额，先问能不能画成面积、长度或个数。数字只是标签，量才是画面。
-- **借这个领域里的真东西交付结果。** 先看用户做这件事时手上拿的是什么、眼里看的是什么，例如音轨、画布图层、包裹、账单，借它的样子和动作把状态交出来。票据、打印机、卡带、老游戏机这类复古道具已经泛滥，跟产品无关就不要套。
-- **给控件物理和性格。** 拖动有弹性和重量，按下有光影变化，拉过头会不情愿地弹回来。
-- **画法要说得出来源。** 点阵、字符画、像素、粒子、写实材质这类画法，只有能说出它来自产品做的事时才选。说不出来源就不选；选了就从主视觉一路用到加载、图标和空状态。
+- **Make the result happen immediately.** A state change should alter the affected object, not just swap an icon. Users should see the result, not a control putting on a show.
+- **Turn numbers into visible quantities.** For percentages, duration, and balances, ask whether they can be shown through area, length, or count. The number is a label; the quantity is the visual.
+- **Use a real object from the product domain to show the result.** Consider what users handle and look at while doing the task: an audio track, canvas layer, package, or bill. Use its form and behavior to express the state. Avoid overused retro props such as receipts, printers, cassette tapes, and old game consoles unless they relate to the product.
+- **Give controls physicality and personality.** A drag can feel elastic or heavy; a press can change light and shadow; an over-pull can spring back reluctantly.
+- **Know where an illustration style comes from.** Use halftone, ASCII, pixels, particles, or realistic materials only when they relate to what the product does. If the source is unclear, do not use the style. If chosen, carry it from the visual lead through loading, icons, and empty states.
 
-## 参考怎样转为设计决定
+## Turn references into design decisions
 
-先说清这份参考拿来做什么：借它的视觉关系，把它当质量的底线，还是照着它精准还原。看过图再描述它长什么样。借鉴时取的是关系，例如“标题最重，图负责情绪，辅助信息压得很淡”，再拿当前的内容重新组织；不照搬参考里的业务模块、标识和文案。借来的隐喻要落成具体的界面决定，不做成一层妨碍操作的仿真外壳。
+First state what a reference is for: borrowing its visual relationships, using it as a quality bar, or recreating it accurately. Inspect the image before describing it. When borrowing, take relationships such as “the heading has the most weight, imagery carries emotion, and supporting information is subdued,” then reorganize them for the current content. Do not copy the reference's business modules, branding, or text. Translate borrowed metaphors into concrete interface decisions instead of a simulated shell that gets in the way.
 
-参考里没有的东西也是决定。参考的首屏没有标题区和说明段，就不要替它补上；参考没有用的装饰，也不要加回去。
+The absence of an element in a reference is also a design decision. If its hero has no heading block or descriptive paragraph, do not add one. Do not restore decoration that the reference omits.
 
-## 小样、选择与品味
+## Mockups, choices, and taste
 
-方向只做首屏，不一开始就做多套完整产品；默认只做一个方向、只确认一次，见 [轻路径](light-path.md)，明确比较时按 [显式探索](task-explore.md)。
+Build only the hero for each direction; do not start by making several complete products. By default, develop one direction and request confirmation once; see [Light path](light-path.md). For explicit comparisons, follow [Explicit exploration](task-explore.md).
 
-首屏选能暴露方向优缺点的那一页：含复杂表单的产品不能只做封面。
+Choose a hero that reveals the direction's strengths and weaknesses. For a product with complex forms, do not build only a cover page.
 
-介绍产品的页面，必须让用户看到产品真正交付的东西：一张生成好的报表、一份导出的合同、一段处理后的真实数据，而不是只用文字承诺“能做什么”。这个实样往往比功能列表更有说服力，也最容易成为首屏以下某一段的主角。
+Product-introduction pages must show what the product actually delivers: a generated report, exported contract, or processed real data—not just text promising what it can do. A real example is often more persuasive than a feature list and can lead a section below the hero.
 
-推荐理由从任务适配、辨识度、内容承载、可读性和实现代价里比出来。请用户补充品味时，问想要什么感受、不要什么和为什么、哪些地方要保留。定方向时用户只说“再高级一点”，用上面的翻译表追问，或拿两张小样让用户比较。
+Base recommendations on task fit, distinction, content support, readability, and implementation cost. To understand the user's taste, ask what feeling they want, what they want to avoid and why, and what should be preserved. If the user only says “make it more premium,” ask a follow-up using the translation table above or let them compare two mockups.
 
-把选定方向和品味写进设计说明，作为后续判断基线。评审提出新风格时，先判断它是否解决原目标；只有当前方向确实不适配，或用户改变目标时，才重新探索。
+Record the selected direction and taste in the design notes as a baseline for later decisions. When a reviewer proposes a new style, first determine whether it solves the original goal. Explore again only if the current direction is unsuitable or the user changes the goal.

@@ -1,24 +1,24 @@
-# 布局与视口
+# Layout and viewport
 
-## 精准还原
+## Accurate recreation
 
-先记下参考图对应的视口尺寸或已知的像素尺寸、画面的完整范围，以及哪些区域是固定不动的。图片的像素数不等于视口尺寸，例如 2 倍图要除以 2；确定不了时，写明你是按什么假设的。
+Record the reference viewport or known pixel dimensions, the full extent of the image, and which areas remain fixed. Image pixel dimensions are not the same as viewport dimensions; for example, divide a 2x image by two. If the dimensions are unknown, state your assumptions.
 
-对准主要区域的横向栏宽比例、对齐轴线、色板与字号对比关系，先把整体构图、气质和字体层级立住，再处理边框、阴影和细节；还原任务不重新发散风格。
+Match the main regions' column proportions, alignment axes, palette, and type-size relationships. Establish the overall composition, tone, and typographic hierarchy before working on borders, shadows, and details. Do not invent a new visual direction during a recreation task.
 
-参考图（尤其是整页长图或设计草图）常在纵向压缩了区块之间的留白，小字也可能带有乱码伪字或占位词。实现为真实代码时，**不要死抠纵向像素坐标去一比一描红**：长页各模块上下内边距按真实网页呼吸感自然舒展（如桌面区块 `padding-block: clamp(88px, 9vw, 136px)`），工作台去掉外围窗口装饰框并保持舒适的卡片内边距；文案在保持原有字号层级与节奏的前提下，用产品面向用户的语言重写通顺，清掉参考图里的乱码伪字和生硬占位词。每轮修改后直接查看真实视口截图与参考图对照构图和细节，不调用截图工具的 `--compare` 做像素网格差分，补齐窄屏与必要交互状态。
+Reference images, especially full-page images and design sketches, often compress vertical whitespace between sections. Small text may also contain garbled pseudo-text or placeholders. When implementing real code, **do not trace vertical pixel coordinates one-to-one**. Let long-page sections breathe with natural vertical padding (for example, desktop sections using `padding-block: clamp(88px, 9vw, 136px)`), remove decorative outer window frames from workbenches, and keep comfortable card padding. Rewrite copy in fluent, user-facing product language while preserving its type hierarchy and rhythm; remove garbled pseudo-text and awkward placeholders. After each revision, inspect a real viewport screenshot against the reference for composition and details. Do not use the screenshot tool's `--compare` pixel-grid diff; cover narrow screens and necessary interaction states.
 
-## 响应式与验证重点
+## Responsive behavior and verification focus
 
-设备范围以产品事实为准：任务明确单端或固定视口时，只验指定范围；否则先在主视口真实操作到主要结果，再在另一端代表视口看主要状态，实际阅读正文，确认主动作可见可点。需要两端都完成同一流程时才各走一遍，不默认重复整条路径。检查文字、溢出和遮挡；有问题在原视口修复并复查，不用增加截图代替修复。
+Use the product's supported devices as the scope. If the task specifies one device or a fixed viewport, verify only that scope. Otherwise, operate the primary viewport through the main outcome, then inspect the key state at a representative viewport on the other device. Read the body copy and confirm that the primary action is visible and clickable. Run the same flow on both only when both devices must support it; do not repeat the full flow by default. Check text, overflow, and occlusion. Fix issues at the original viewport and recheck instead of adding screenshots in place of a fix.
 
-再补一个最复杂或最危险的状态：从最长内容、空内容、错误与恢复，以及本次改动涉及的状态中，选最可能破坏阅读或主操作的一项。它若已包含在代表状态中，不再重复取证。除任务或专项规范明确要求外，不展开全语言 × 全页面 × 全状态矩阵；某种语言、页面或状态确会改变布局或操作结果时，只把风险最高的那一项纳入补验。
+Add one most complex or riskiest state: choose from the longest content, empty content, error and recovery, or states affected by this change. Select the one most likely to break reading or the primary action. If it is already covered by a representative state, do not gather duplicate evidence. Unless the task or a specialized specification requires it, do not expand into a full language × page × state matrix. If a language, page, or state can change layout or operation results, include only its highest-risk case in supplemental verification.
 
-项目明确支持的典型宽度仍按项目要求检查；除此之外，只有下列风险存在时，才增加对应的视口或连续操作；通过后就停止扩展：
+Check typical widths explicitly supported by the project. Add the corresponding viewport or sequence of operations below only when that risk exists; stop expanding after it passes:
 
-- **Canvas / 手势**：实际绘制、拖动或触摸一次，检查画面非空、坐标跟手，页面不会被手势意外锁住。
-- **复杂多栏**：在窄屏检查重排后的阅读与操作顺序，以及各栏是否仍可读、可滚动。
-- **弹窗 / 虚拟键盘**：在手机上聚焦输入框并弹出键盘，检查焦点、关闭方式和主操作可见可点；再检查视口高度变化和安全边距，键盘或固定栏不能挡住主操作。
-- **多屏 App**：沿主要导航连续走至少两屏并返回，检查当前位置与返回后的状态是否正确、主操作是否仍可用。
-- **壳内滚动**：分别在页面与内部容器滚动，确认滚动落在该滚的区域，没有双滚动条或卡死。
-- **特殊视口**：只在用户指定尺寸、横竖屏切换、安全区、缩放或动态高度影响结果时，补对应视口；放大或重新排版后，阅读和操作顺序仍须清楚。
+- **Canvas / gestures**: Draw, drag, or touch once. Check that the canvas is not blank, coordinates track the pointer, and gestures do not accidentally lock page scrolling.
+- **Complex multi-column layouts**: On a narrow screen, check the rearranged reading and action order and confirm each column remains readable and scrollable.
+- **Dialogs / virtual keyboard**: On mobile, focus an input and open the keyboard. Check focus, dismissal, and whether the primary action stays visible and clickable. Also check viewport-height changes and safe areas; the keyboard or a fixed bar must not cover the primary action.
+- **Multi-screen apps**: Follow the main navigation across at least two screens and back. Check the current location, restored state, and availability of the primary action.
+- **Nested scrolling**: Scroll the page and the inner container separately. Confirm scrolling occurs in the intended area without duplicate scrollbars or lockups.
+- **Special viewports**: Add a viewport only when a user-specified size, orientation change, safe area, zoom, or dynamic height affects the result. Reading and action order must remain clear after zooming or reflow.

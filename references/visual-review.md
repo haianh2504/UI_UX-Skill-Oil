@@ -1,35 +1,35 @@
-# 视觉评审派发协议 (主 Agent 专用)
+# Visual review handoff protocol (for the main agent)
 
-主 Agent 用这份文件派发独立评审。打分标准和检查规则在 [评审手册](reviewer-manual.md) 里，由评审者读；主 Agent 不读，只按下面的清单交接。调用方已指定领域标准时，把它和任务模式一并交接；冲突的检查项按领域覆盖，是否打分与是否只读仍由任务决定。
+The main agent uses this file to request an independent review. Scoring criteria and checks are in the [Reviewer manual](reviewer-manual.md); the reviewer reads that file, not the main agent. Follow the handoff checklist below. If the caller specified domain criteria, include them with the task mode. Domain criteria override conflicting checks; whether to score or remain read-only is still determined by the task.
 
-## 1. 什么时候该派发？触发什么模式？
+## 1. When to delegate and which mode to use
 
-当你完成了一个关键页面、设计方案或改动后，按以下清单触发对应的评审子 Agent：
+After completing a key page, design, or change, use the checklist below to select the reviewer mode:
 
-| 你做了什么改动 | 子 Agent 的提示词 (Prompt) 模板 |
+| Change made | Reviewer prompt template |
 | --- | --- |
-| 探索了新界面，或推翻现状重新设计（重塑） | `请读取 references/reviewer-manual.md，按照【全新界面与改版评审】标准，评审这些截图，并给出 1-10 的打分。` |
-| **给已有界面评审**：在已有界面上整理、升级、润色或扩展 | `请读取 references/reviewer-manual.md，按照【存量已有界面润色评审】标准，对比提供的现状规范，指出偏离点。不打分。` |
-| 小改动、单处间距或颜色微调 | **无需派发子 Agent**，主 Agent 结合上下文自行核对即可。 |
+| Explore a new interface or redesign the existing one (remodel) | `Read references/reviewer-manual.md. Review these screenshots using the “New interface and redesign review” criteria and give a score from 1 to 10.` |
+| **Review an existing interface**: reorganize, upgrade, polish, or extend it | `Read references/reviewer-manual.md. Compare the supplied current-state specification against the “Existing interface polish review” criteria and identify deviations. Do not score.` |
+| Small change, single spacing adjustment, or color tweak | **Do not delegate a reviewer**; the main agent can check it against the context. |
 
-模板里的路径换成本 Skill 目录下的绝对路径：子 Agent 的工作目录不是本目录。派发时在模板末尾统一加：`先看代表画面的整体构图、文字可读性和主操作是否可见，再按对应标准评审；现有证据足以判断时不追加取证，不要求全语言、全页面、全状态截图。` 独立看图盲审子 Agent 常需运行 4–10 分钟，派发时放宽或关闭宿主的命令超时限制，避免中途截断。
+Replace paths in the template with absolute paths inside this Skill directory; the sub-agent's working directory is different. Append this instruction to every prompt: `First inspect the overall composition, text readability, and visibility of the primary action in the representative screenshots, then review against the applicable criteria. Do not request more evidence when the existing evidence is sufficient; do not require screenshots for every language, page, and state.` Independent blind image reviews often take 4–10 minutes, so raise or disable the host's command timeout to avoid interruption.
 
-## 2. 派发前，主 Agent 要准备的“交接清单”
+## 2. Main-agent handoff checklist
 
-调用宿主提供的隔离执行能力时，必须提供以下物料：
-- **必给**：按 [工具](tools.md) 的默认范围选出的当前版本截图及按需取得的动效证据（注明设备视口）、用户原始任务、设计边界和约束，以及定方向时写下的那一句（有方向卡时是北极星）。方向里其他需要评审知道的硬性约束，例如品牌要求每屏出现字标，摘成一句写进约束，不交整张方向卡。
-- **如果有**：现有项目的色彩规范、组件约束（存量老项目必须给）；方向卡的选色记录，即“色彩”一栏里颜色来自这个产品的什么那一句；项目里有 `DESIGN.md` 或同类设计文档时，存量润色评审整份给出并以它为标准，新界面与改版评审只把其中的品牌资产和“不要做”摘进约束。
-- **不给**：源代码、为自己的做法辩护的说明、之前评审打过的分数（评分要独立）。
+When using the host's isolated execution capability, provide:
+- **Required**: Current-version screenshots selected within the default scope in [Tools](tools.md), plus motion evidence when needed (identify the device viewport); the user's original task; design boundaries and constraints; and the one-sentence direction statement (or the north star from the direction card). Summarize other hard constraints the reviewer needs, such as a brand requirement to show its wordmark on every screen. Do not provide the full direction card.
+- **If available**: Existing project color and component rules (required for polishing an existing project); the direction card's color rationale—the sentence explaining what product element informed the colors; and any `DESIGN.md` or equivalent. For an existing-interface polish review, provide the full document and use it as the standard. For a new interface or redesign, include only brand assets and “do not” rules in the constraints.
+- **Do not provide**: Source code, arguments defending your implementation, or scores from previous reviews; scoring must be independent.
 
-证据必须属于当前版本，且能被评审者访问；这一轮没有改到的状态和动效，可以沿用上一轮的证据文件，交接时注明哪些是沿用的。长页提供能看清整体节奏的整页图；文字或关键细节无法判断时，只补对应局部，细节图不能替代整体构图。
+Evidence must come from the current version and be accessible to the reviewer. Evidence from the previous round may be reused for states and motion untouched in this round; identify reused files in the handoff. For long pages, provide a full-page image that shows the overall rhythm. If text or key details cannot be judged, add only the relevant close-up; detail images cannot replace the overall composition.
 
-动效不用逐项备证据：交已有序列图，或给评审能直接操作的页面地址；录屏只按 [工具](tools.md) 的条件取用，不为每个状态补录。只有现有证据无法支持结论时，才让它补看对应操作，不重走已经能判断的流程。
-没有隔离、能看图的执行者时，主 Agent 仍不读手册，结合实际截图按所属领域入口自查，交付时写明“未独立评审”；没有实际画面时不打视觉分。
+Do not prepare separate evidence for every animation. Provide an existing sequence image or a page the reviewer can operate directly. Use recordings only under the conditions in [Tools](tools.md); do not record every state. Ask for an additional operation only when current evidence cannot support a conclusion; do not repeat a flow that is already clear.
+If no isolated reviewer can inspect images, the main agent still does not read the manual. Self-review actual screenshots using the relevant domain entry and state “not independently reviewed” at delivery. Do not score visual design without actual imagery.
 
-## 3. 主 Agent 如何处理子 Agent 的反馈
+## 3. How the main agent handles reviewer feedback
 
-子 Agent 返回报告后，按以下原则修改：
-- **第一条是“重做”**：回到定方向时写下的那几行（有方向卡时回到方向卡），重定被点名区块的骨架或主视觉，不逐条修补。
-- **按清单顺序改**：问题清单从影响最大的一条往下改；“保留”那一行记进设计说明，改的时候对照，别把它修平。
-- **落到具体调整**：把子 Agent 的高层要求（如“太挤”“层级不清”）落成间距、字号和阴影的实际调整。子 Agent 提议更改用户锁定的品牌色或大框架时，写一句理由后不采纳。
-- **防止死循环**：如果双方审美意见陷入僵持、来回横跳且无可见收益，保留你认为最佳的版本并停止循环。
+After receiving the report, make changes using these principles:
+- **If the first item says “redo”**: return to the direction notes (or the direction card) and reconsider the structure or visual lead of the affected section. Do not patch issues one by one.
+- **Follow the issue list**: address findings in descending order of impact. Record the “preserve” item in the design notes and use it as a reference; do not polish it away.
+- **Make concrete adjustments**: translate high-level feedback such as “too crowded” or “unclear hierarchy” into actual spacing, type-size, and shadow changes. If the reviewer proposes changing a user-locked brand color or overall structure, explain briefly and do not adopt it.
+- **Avoid loops**: if aesthetic disagreements become deadlocked and repeated changes bring no visible benefit, keep the version you consider best and stop iterating.

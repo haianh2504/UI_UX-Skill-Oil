@@ -1,5 +1,5 @@
 #!/bin/sh
-# 加载时先找可用的 Python 3；缺少时只提醒一次，继续原任务。
+# On load, look for an available Python 3; if missing, show one notice and continue the original task.
 script_dir=${0%/*}
 if [ -n "$OIL_NO_UPDATE_CHECK" ] || [ -e "$script_dir/../.git" ]; then
     exit 0
@@ -12,10 +12,10 @@ for interpreter in python3 python; do
         exec "$interpreter" "$script_dir/check_update.py" "$@"
     fi
 done
-# mkdir 的独占创建同时防止连续加载与并发加载重复提醒。
+# Exclusive mkdir prevents duplicate notices from consecutive or concurrent loads.
 missing_python_notice() {
     case ${LC_ALL:-${LC_MESSAGES:-$LANG}} in
-        zh*|ZH*) printf '%s\n' '版本检查需要 Python 3，本次没有检查更新。' ;;
+        zh*|ZH*) printf '%s\n' 'Update checks require Python 3; no update check was performed.' ;;
         *) printf '%s\n' 'Version checks need Python 3. This update check did not run.' ;;
     esac
 }
@@ -25,7 +25,7 @@ if mkdir "$marker" 2>/dev/null; then
 elif [ -d "$marker" ]; then
     printf '%s\n' 'OIL_UPDATE_CHECK_SKIPPED: missing_python'
 else
-    # 状态目录不可写时，由宿主记住这次提醒。
+    # If the state directory is not writable, the host remembers this notice.
     missing_python_notice
 fi
 exit 0

@@ -1,23 +1,23 @@
-# 轻量 UX 走查派发（主 Agent 专用）
+# Lightweight UX review handoff (for the lead agent)
 
-## 默认什么时候派
+## When to assign by default
 
-新界面有主要操作流程（填表提交、多步流程、会保存东西的操作），或用户要求独立验证可用性时，交付前派一个全新的 UX 子 Agent 做轻量走查，和视觉评审同一轮。纯视觉小改动、方向首屏、没有可操作流程的页面和只有静态画面的评审不派。界面好不好看与任务是否符合直觉，分开验收。
+Before delivery, assign a fresh UX sub-agent for a lightweight walkthrough in the same round as visual review when a new interface has a primary flow (form submission, a multi-step flow, or an operation that saves data) or the user requests independent usability validation. Do not assign one for visual-only small changes, direction-exploration hero pages, pages without an operable flow, or reviews of static images only. Evaluate visual quality separately from whether the task flow feels intuitive.
 
-## 交接什么
+## Handoff materials
 
-评审者按 [轻量 UX 走查](ux-reviewer.md) 执行，主 Agent 不读这份评审手册，只交接下面的材料。
+The reviewer follows [Lightweight UX walkthrough](ux-reviewer.md). The lead agent does not read that review guide; it only hands off the materials below.
 
-必给当前页面入口、主视口、必要的测试凭据或测试文件、安全边界；有运行方式限制也写清。主视口用于说明使用场景，走查者可以使用不同大小的窗口；窗口不同本身不算问题，主 Agent 不为此补做整套检查，只有问题本身与尺寸有关时才在主视口复现。不给原始 `TASK.md`、具体用户案例、预期操作路径、源代码、设计说明或历史问题。提示词用：
+Always provide the current page entry point, primary viewport, necessary test credentials or files, and safety boundaries. State any restrictions on how to run it. The primary viewport describes the intended usage context; the reviewer may use another window size. A different window size is not itself an issue, and the lead agent does not repeat the full check for that reason. Reproduce at the primary viewport only when the issue is size-dependent. Do not provide the original `TASK.md`, a specific user scenario, expected route, source code, design notes, or historical issues. Use this prompt:
 
-`请读取 references/ux-reviewer.md，按照【轻量 UX 走查】执行。只通过真实页面理解产品和用户目标，自主选择一条主要路径操作，记录实际观察到的体验障碍。页面地址、主视口和必要测试材料如下；窗口可不同，仅尺寸相关的问题需要在主视口复现。`
+`Read references/ux-reviewer.md and follow “Lightweight UX walkthrough.” Infer the product and user goal only from the real page. Choose and operate one primary path yourself, and record observed experience barriers. Page address, primary viewport, and required test materials follow. You may use a different window size; reproduce only size-dependent issues at the primary viewport.`
 
-模板路径换成本 Skill 目录下的绝对路径。真实浏览器走查子 Agent 往往耗时数分钟，调用隔离执行器时请调大或取消超时上限。子 Agent 必须能操作真实页面；只能看截图或源码时，改交静态 UX 走查并标明，不说任务已经走通。它给出的产品理解、任务和路径都是它的观察结果，不是主 Agent 预先布置的脚本。
+Replace the template path with the absolute path under this Skill directory. A real-browser walkthrough often takes several minutes; increase or disable the isolated runner's timeout. The sub-agent must be able to operate the real page. If it can only see screenshots or source, request a clearly labeled static UX walkthrough and do not claim the task flow was completed. The product understanding, task, and route it reports must be its own observations, not a script prepared by the lead agent.
 
-主 Agent 在走查记录里留下这次隔离调用的标识（子 Agent ID、会话 ID 或运行目录）和证据位置；宿主不暴露标识时，保留能区分主 Agent 与评审者的独立上下文和操作记录。只有主 Agent 自述、无法核对独立执行者的，按自检处理，写明“未完成独立 UX 走查”，不称子 Agent 已评审。
+The lead agent records the isolated call identifier (sub-agent ID, session ID, or run directory) and evidence location in the walkthrough notes. If the host does not expose an identifier, retain separate contexts and action records that distinguish the lead agent from the reviewer. If only the lead agent's own account is available and the independent runner cannot be verified, treat it as self-review, state “independent UX walkthrough not completed,” and do not claim a sub-agent reviewed it.
 
-## 收到报告以后
+## After receiving the report
 
-先把每条问题分成可复现的产品问题、测试工具或数据问题、仍待验证的推测；先排除后两类，不用制作意图反驳观察。保留实际路径和证据，修的是入口、反馈、上下文和恢复方式，不只补一段说明。
+Classify each issue as a reproducible product issue, a test-tool/data issue, or an unverified hypothesis. Resolve the latter two categories first; do not use production intent to dismiss an observation. Preserve the actual route and evidence. Fix entry points, feedback, context, and recovery rather than merely adding an explanation.
 
-轻量走查修正后不强制再派 UX 子 Agent；主 Agent 自己完成保存、刷新读回、失败恢复等功能验证，评审报告不能替代这一步。UX 子 Agent 能发现可观察的操作障碍，但不代表真实用户，也不据此推断真实用户成功率、满意度或耗时。
+After lightweight-walkthrough fixes, another UX sub-agent is not required. The lead agent verifies functionality such as saving, reading data back after refresh, and recovering from failure; the review report does not replace this verification. A UX sub-agent can identify observable interaction barriers but does not represent real users and cannot establish real-user success, satisfaction, or task time.

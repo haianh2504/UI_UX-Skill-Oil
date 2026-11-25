@@ -2,7 +2,7 @@
 <html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title><link rel="icon" type="image/png" href="logo.png"><style>
 @font-face{font-family:"Instrument Serif";src:url("fonts/instrument-serif/InstrumentSerif-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
 :root{--canvas:#faf8f1;--surface:#faf8f1;--well:#eeeee5;--raised:#faf8f1;--line:#dcded3;--line-2:#c2c9bc;--text:#303c35;--soft:#606b60;--faint:#676e65;--ink:#303c35;--accent:#435a47;--chip:#e8eddf;--hl:#ffe28a;--bar-h:68px;--sans:-apple-system,BlinkMacSystemFont,"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;--brand:"Instrument Serif",Georgia,serif;color-scheme:light;font-family:var(--sans);color:var(--text);background:var(--canvas);font-synthesis:none;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
- /* 动效：咔嗒用于控件，滑行用于画面与切换，弹出用于确认；弹簧曲线由刚度/阻尼采样 */
+ /* Motion: use clicks for controls, glides for views and transitions, and pops for confirmation; sample spring curves from stiffness/damping. */
  --snap:cubic-bezier(.2,.9,.25,1.04);--snap-d:330ms;--glide:cubic-bezier(.2,.8,.2,1);--glide-d:440ms;--pop:cubic-bezier(.3,1.5,.5,1);--exit:cubic-bezier(.4,0,1,1)}
 @supports (transition-timing-function:linear(0,1)){:root{
  --snap:linear(0,.058,.186,.339,.491,.626,.739,.827,.893,.941,.973,.994,1.005,1.011,1.013,1.013,1.012,1.01,1.008,1.006,1);
@@ -81,7 +81,7 @@
 @keyframes vt-in{from{opacity:0;transform:scale(.98)}}
 @keyframes info-in{from{transform:translateX(100%)}}
 @keyframes info-out{to{transform:translateX(100%)}}
-/* 并排与单张之间、视口变化用页面过渡：同一方向的画面从卡片放大到单张，其他卡片淡出，侧栏从右侧滑入 */
+/* Use view transitions between comparison/single view and viewport sizes: expand the selected direction from its card, fade other cards, and slide the sidebar in from the right. */
 ::view-transition-group(*){animation-duration:var(--glide-d);animation-timing-function:var(--glide)}
 ::view-transition-old(*),::view-transition-new(*){height:100%;object-fit:cover;object-position:50% 0}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
@@ -90,7 +90,7 @@
 ::view-transition-new(info):only-child{animation:info-in var(--glide-d) var(--glide) both}
 ::view-transition-old(info):only-child{animation:info-out .22s var(--exit) both}
 ::view-transition-old(bar){display:none}::view-transition-new(bar){animation:none}
-/* 视口和缩放只改变形状与位置：外框直接变形，内容不做叠影 */
+/* Viewport and zoom changes affect shape and position only: morph the frame directly without ghosting the content. */
 html[data-vt=reshape]::view-transition-old(*){animation:none;opacity:0}
 html[data-vt=reshape]::view-transition-new(*){animation:none}
 html[data-vt=reshape]::view-transition-old(*):only-child{animation:vt-out .18s var(--exit) both;opacity:1}
@@ -128,49 +128,49 @@ const DATA = /*__OIL_UI_DATA__*/ null;
 const I18N = {
   "zh": {
     "htmlLang": "zh-CN",
-    "pageTitle": "风格对比",
-    "projectTitle": "{project} · 风格对比 · Oil UI{edition}",
+    "pageTitle": "Style comparison",
+    "projectTitle": "{project} · Style comparison · Oil UI{edition}",
     "brandTitle": "Oil UI{edition} · oiloil.org",
-    "brandLabel": "Oil UI{edition}，打开 oiloil.org",
-    "layoutLabel": "查看方式",
-    "compare": "并排",
-    "loupe": "单张",
-    "viewportLabel": "预览视口",
-    "desktop": "桌面 1280",
-    "mobile": "手机 390",
-    "catalogLink": "查看全部风格 ↗",
-    "catalogLinkLabel": "在新标签页查看全部风格",
-    "candidates": "候选方向",
-    "singleView": "单张查看",
-    "previous": "上一个方向",
-    "next": "下一个方向",
-    "switchDirection": "切换方向",
-    "empty": "尚未加入设计小样。按 references/style-explorer.md 准备 manifest 后用生成器组装。",
-    "baseline": "现状",
-    "serviceUnavailable": "开发服务器没有运行",
-    "serviceHelp": "在对话里跟 Agent 说“打开对比页”就行。",
-    "copyCommand": "复制命令",
-    "copyCommandLabel": "复制启动命令",
-    "live": "本地运行",
-    "image": "静态图",
-    "interactive": "可操作",
-    "fonts": "字体",
-    "traits": "特征",
-    "viewDirection": "单张查看 {name}",
-    "selected": "已选择",
-    "peek": "点击单张查看 · 实际尺寸",
-    "fit": "适应窗口",
-    "actual": "实际尺寸 100%",
-    "keyboardHint": "<kbd>←</kbd> <kbd>→</kbd> 切换方向　<kbd>P</kbd> 选择并复制<br><kbd>Esc</kbd> 回到并排",
-    "selectedCopy": "已选择 · 复制",
-    "select": "选择",
-    "selectDirection": "选这个方向",
-    "recopyTitle": "再点一次，重新复制这个方向",
-    "selectTitle": "选择这个方向，并复制给 Agent",
+    "brandLabel": "Oil UI{edition}, open oiloil.org",
+    "layoutLabel": "View mode",
+    "compare": "Compare",
+    "loupe": "Single",
+    "viewportLabel": "Preview viewport",
+    "desktop": "Desktop 1280",
+    "mobile": "Mobile 390",
+    "catalogLink": "Browse all styles ↗",
+    "catalogLinkLabel": "Browse all styles in a new tab",
+    "candidates": "Directions",
+    "singleView": "Single view",
+    "previous": "Previous direction",
+    "next": "Next direction",
+    "switchDirection": "Switch direction",
+    "empty": "No design mockups added yet. Prepare a manifest as described in references/style-explorer.md, then assemble the page with the generator.",
+    "baseline": "Baseline",
+    "serviceUnavailable": "Development server is not running",
+    "serviceHelp": "Tell the Agent in the conversation: ‘Open the comparison page.’",
+    "copyCommand": "Copy command",
+    "copyCommandLabel": "Copy launch command",
+    "live": "Live",
+    "image": "Static image",
+    "interactive": "Interactive",
+    "fonts": "Typography",
+    "traits": "Traits",
+    "viewDirection": "View {name} individually",
+    "selected": "Selected",
+    "peek": "Click to view individually · actual size",
+    "fit": "Fit window",
+    "actual": "Actual size 100%",
+    "keyboardHint": "<kbd>←</kbd> <kbd>→</kbd> Switch direction　<kbd>P</kbd> Select and copy<br><kbd>Esc</kbd> Return to comparison",
+    "selectedCopy": "Selected · Copy",
+    "select": "Select",
+    "selectDirection": "Choose this direction",
+    "recopyTitle": "Click again to copy this direction again",
+    "selectTitle": "Choose this direction and copy it for the Agent",
     "copyRound": "{round}：",
-    "copyChoice": "{round}选 {number} {name}",
-    "copied": "已复制，粘贴给 Agent",
-    "copyFailed": "复制失败，请手动复制"
+    "copyChoice": "{round} choose {number} {name}",
+    "copied": "Copied. Paste it to the Agent.",
+    "copyFailed": "Copy failed. Copy it manually."
   },
   "en": {
     "htmlLang": "en",
@@ -267,7 +267,7 @@ function t(key, values={}) {
  }
  const checkServices=()=>services.forEach((state,url)=>checkService(url));
 
- // 动效工具：尊重“减少动态效果”，浏览器不支持时直接落到最终状态
+ // Motion helper: respect reduced-motion preferences and jump directly to the final state when unsupported.
  function animate(node,frames,opts){if(calm.matches||!node?.animate)return;try{node.animate(frames,opts);}catch{node.animate(frames,{...opts,easing:'ease-out'});}}
  let vtSeq=0;
  function morph(update,kind){
@@ -333,7 +333,7 @@ function t(key, values={}) {
   $$('.card .frame').forEach(f=>{const c=byId[f.parentElement.dataset.id];f.dataset.viewport=(c.nativeViewport||c.kind==='image')?'native':st.viewport;});
  }
 
- // 单张查看：所有方向预先排成一条横向轨道，切换时整条轨道滑动，不重新加载画面
+ // Single view: arrange all directions on a horizontal track in advance and slide the whole track on change without reloading.
  function syncLoupe(dir){
   const list=shown(),key=list.map(c=>c.id).join();if(!list.length)return;
   if(key!==loupeKey){
@@ -397,7 +397,7 @@ function t(key, values={}) {
  function step(d){const list=shown(),i=list.findIndex(c=>c.id===st.current),n=list[i+d];if(n)go(n.id);else nudge(d);}
  function nudge(d){animate($('.slide.is-current .stage'),[{transform:'none'},{transform:`translateX(${d*14}px)`},{transform:'none'}],{duration:320,easing:'ease-out'});}
 
- // 选择即复制：再次点击“已选择”重新复制这个方向
+ // Selecting copies the choice; clicking “Selected” again recopies the direction.
  function choose(id){
   const fresh=st.chosen!==id;st.chosen=id;save();paintChoice();
   if(fresh){
@@ -424,7 +424,7 @@ function t(key, values={}) {
 
  $$('button[data-layout]').forEach(b=>b.addEventListener('click',()=>setLayout(b.dataset.layout)));
  $$('button[data-viewport]').forEach(b=>b.addEventListener('click',()=>{if(st.viewport===b.dataset.viewport)return;st.viewport=b.dataset.viewport;save();morph(render,'reshape');}));
- // 每个候选都声明了固定画布或都是静态图时，桌面和手机的切换不起作用，收起来。
+ // Hide the desktop/mobile switch when every candidate has a fixed canvas or is a static image.
  if(C.every(c=>c.nativeViewport||c.kind==='image'))$('[data-i18n-aria-label="viewportLabel"]').style.display='none';
  $('#prev').addEventListener('click',()=>step(-1));$('#next').addEventListener('click',()=>step(1));
  document.addEventListener('keydown',e=>{

@@ -1,97 +1,97 @@
-# 滚动叙事
+# Scroll narrative
 
-## 落地页的滚动动效
+## Scroll motion for landing pages
 
-落地页、品牌页、产品发布页和展览页，滚动动效和 [动效](motion.md) 的三处基本动效一起验收；文档、文章、工具和后台不做。用成熟的动效库实现，见下文“动效库”。
+For landing pages, brand pages, product launches, and exhibitions, review scroll motion together with the three basic animations in [Motion](motion.md). Do not add it to documents, articles, tools, or admin panels. Use a mature animation library; see “Animation libraries” below.
 
-**必须有两样**：首屏以下的区块按内容出场；至少一段滑动驱动的叙事，让主角在滚动里发生明显变化。**手法按页面挑**：首屏景深、字标收进导航、一镜到底、章节转场镜头、背景随章节变色、宣言逐字亮起，从页面的主视觉和内容里挑最合适的一种，写进分镜并说明理由，不要每页都默认锁住首屏做缩放。
+**Two requirements:** sections below the hero enter according to their content, and at least one scroll-driven narrative makes the visual lead change noticeably as the user scrolls. **Choose techniques for the page:** hero depth, a wordmark shrinking into navigation, a continuous shot, chapter-transition shots, a background that changes with chapters, or a manifesto revealed word by word. Choose what best fits the page's visual lead and content, document it in the storyboard, and explain why. Do not default to pinning and scaling the hero on every page.
 
-### 首屏景深（适合首屏有明确前后景层次的页面）
+### Hero depth (for pages with clear foreground and background layers)
 
-首屏是一个固定住的舞台，滚动直接驱动里面的层次变化，往回滚就倒放：
+The hero is a pinned stage whose layers change directly with scrolling and reverse when scrolling back:
 
-- 首屏固定 100–200vh 的滚动距离，窄屏可缩到 80–120vh。
-- 至少两层以不同速度或方向变化，例如前景推近、背景慢移，或者主视觉和大标题拉开尺度差；背景层动得最慢，前景层最快。
-- 幅度要大到实际滚动时一眼看出来：主层缩放不少于 15%，或位移不少于 15vh。小于这个幅度，看起来就是页面在普通滚动。
-- 大标题是图形层，可以缩放和视差；正文、按钮和表单不缩放、不做视差，固定后保持可读可点。
-- 结束状态要交接给下一节：主视觉缩到下一节的位置，标题退成背景纹理，或者画面让出一条路给下一节的主角。不要固定结束后整块直接被推走。
+- Pin the hero for 100–200vh of scroll distance; on narrow screens this may shrink to 80–120vh.
+- Change at least two layers at different speeds or in different directions: for example, move the foreground closer while the background drifts slowly, or separate the scale of the visual lead and oversized heading. The background moves slowest and the foreground fastest.
+- Make the effect obvious during real scrolling: the main layer should scale by at least 15% or move by at least 15vh. Less looks like ordinary scrolling.
+- Oversized headings may scale and use parallax as a graphic layer. Do not scale or apply parallax to body copy, buttons, or forms; once pinned, keep them readable and clickable.
+- Hand the end state to the next section: shrink the visual lead into its next-section position, turn the heading into background texture, or clear a path for the next section's lead. Do not simply push the whole pinned hero away.
 
-首屏是满版的品牌字标时，用下面的“字标收进导航”。首屏是其他满版文字、产品界面或纯排版时，不一定适合景深，可以把滑动驱动的叙事放在后面。
+If the hero is a full-bleed brand wordmark, use “Wordmark shrinks into navigation” below. Hero depth may not suit other full-bleed typography, product interfaces, or pure layouts; consider placing the scroll-driven narrative later instead.
 
-### 字标收进导航（适合首屏是满版品牌字标的页面）
+### Wordmark shrinks into navigation (for a full-bleed brand wordmark)
 
-首屏就是品牌名本身，滚动时它缩成导航栏里的标志。它用一个元素同时完成满版文字骨架和一段滑动驱动的叙事，适合品牌名短、字形有性格的工作室、品牌和作品集：
+The brand name itself fills the hero, then shrinks into the navigation bar as the user scrolls. One element provides both a full-bleed typography structure and a scroll-driven narrative. This suits studios, brands, and portfolios with short, distinctive names:
 
-- 首屏只有这一个字标，撑满版心宽度，窄屏也保持一行撑满；导航里不再放第二个标志。
-- 滑动驱动，滚过 60–100vh，字标沿一条路径缩到导航标志的位置和尺寸，往回滚放大回来。结束状态就是导航里的标志，位置和尺寸按导航实际量出，交接时不跳。
-- 缩放同一个元素的变换，不动画字号；字标用 SVG，或按容器宽度算出的字号。
-- 字标让出首屏的同时，下一节内容已经进入画面，不留一整屏空白。
-- 字标从满版缩成导航标志，是主角明显的缩放和一次交接，算一段滑动驱动的叙事；同一页不再另做首屏景深。
-- 减少动态效果时，字标留在首屏不缩放，导航从一开始就显示标志。
+- The hero contains only the wordmark, filling the content width on one line even on narrow screens; do not add a second logo in navigation.
+- Use scroll-driven motion over 60–100vh. Shrink the wordmark along one path to the navigation logo's position and size, and enlarge it again on reverse scroll. Measure the actual navigation position and size so the handoff does not jump.
+- Transform the same element instead of animating font size. Use SVG or calculate type size from the container width.
+- Let the next section enter view as the wordmark leaves the hero; do not leave a full screen of empty space.
+- The wordmark's large-to-small transition is a noticeable scale change and handoff, counting as one scroll-driven narrative. Do not add separate hero-depth motion on the same page.
+- With reduced motion enabled, keep the wordmark full size in the hero and show the logo in navigation from the beginning.
 
-### 区块按内容出场（必须，滑动触发）
+### Sections enter according to their content (required, scroll-triggered)
 
-首屏以下的每个区块，滚到位置时出场一次，往回滚不重播。出场方式从这个区块的内容和材质推出来，并且符合物理直觉：有重量的落下会过冲后稳住，轻的东西有空气阻力，机械的东西咔嗒到位。
+Each section below the hero enters once when it reaches its trigger position and does not replay on reverse scrolling. Derive the entrance from the section's content and material, keeping it physically plausible: heavy objects overshoot then settle, light things show air resistance, and mechanical elements click into place.
 
-| 区块内容 | 出场方式 |
+| Section content | Entrance |
 | --- | --- |
-| 卡片、实物、价格牌 | 带重量落下后稳住，过冲幅度见 [动效](motion.md) 的“手感”；后一张被前一张带出 |
-| 列表、时间线、步骤 | 沿阅读方向依次展开，连接线先画出，节点随后落位 |
-| 数字、指标 | 滚到目标值，高位先停、末位后停；不从 0 起跳的用原值起滚 |
-| 线条、图表、路径 | 沿数据或流程的方向描出，端点落定时轻微放大一下 |
-| 图片、照片 | 遮罩从画面主体的方向揭开，图片同时从 1.08 回缩到 1 |
-| 纸、布、标签 | 先快后慢，带一点旋转后摆正，像被放到桌上 |
-| 金属、机械、硬件 | 短促到位，没有软弹，可以带一次很小的回震 |
-| 大标题、口号 | 按词或按行从遮罩里升起，字距从略松收紧 |
+| Cards, physical objects, price tags | Drop with weight and settle; see [Motion](motion.md) for overshoot. Let the next item be carried in by the previous one. |
+| Lists, timelines, steps | Reveal sequentially in reading order: draw connectors first, then place nodes. |
+| Numbers and metrics | Roll to the target; stop higher digits first and the last digit later. Start at the current value instead of zero when appropriate. |
+| Lines, charts, paths | Draw along the data or process direction and slightly enlarge as endpoints settle. |
+| Images and photos | Reveal with a mask moving toward the subject while the image scales from 1.08 to 1. |
+| Paper, fabric, labels | Move quickly then slow down; rotate slightly and straighten as if placed on a table. |
+| Metal, mechanics, hardware | Click briefly into place without a soft bounce; a small vibration is acceptable. |
+| Oversized headings and slogans | Reveal words or lines from a mask while tightening slightly loose letter spacing. |
 
-规则：
-- 每个区块的出场写进分镜：重点区块按内容单独设计出场，普通区块保持统一克制的节奏，不要全页从头到尾套同一个淡入上移。
-- 曲线用弹簧或惯性，参数从 [动效](motion.md) 的“手感”表里按材质取，不用默认的 ease。
-- 主角先到，其余被带出，间隔 40–80ms，单个区块的出场总长不超过 900ms。
+Rules:
+- Include every section entrance in the storyboard. Design distinctive entrances for key sections and use a consistent, restrained rhythm for ordinary sections; do not apply the same fade-and-rise to the entire page.
+- Use spring or inertia curves, choosing material-based values from the “Feel” table in [Motion](motion.md) instead of default easing.
+- Bring the lead in first and carry the rest after 40–80ms. Keep each section's total entrance under 900ms.
 
-### 滑动驱动的叙事（必须至少一段）
+### Scroll-driven narrative (at least one required)
 
-可以是首屏景深、字标收进导航，也可以是页面中段一段一镜到底，规则见下一节。主角必须在滚动里发生明显变化：缩放、拆解、变形、穿过或形状接力。一个小点沿着线移动、节点逐个点亮，只能算主叙事里的一个细节，不能单独当作主叙事。
+Use hero depth, a wordmark shrinking into navigation, or a continuous shot in the middle of the page; see the next section. The visual lead must visibly change as the user scrolls: scale, disassemble, morph, pass through, or hand off its shape. A small dot moving along a line or nodes lighting one by one can be a detail within the main narrative, but cannot be the narrative by itself.
 
-### 分镜
+### Storyboard
 
-动手前写出滚动分镜，放进设计说明，有方向卡时写进它的“动效”一栏：选了哪些手法、为什么，每一段占多少滚动距离、主角是谁、每个镜头画面里有什么、什么在动、往哪个方向、文字什么时候出现。定方向时已经拆过同类落地页的，先写清它们每一段在动什么，再写自己的；没拆过就直接写自己的。
+Before implementation, write a scroll storyboard in the design notes or, when available, the direction card's “Motion” field. State which techniques were selected and why, scroll distance per segment, the visual lead, what appears in each shot, what moves and in which direction, and when text appears. If category examples were analyzed during direction-setting, first record what moves in each of their segments, then document this page. Otherwise, document this page directly.
 
-## 视差与一镜到底
+## Parallax and continuous shots
 
-- **一镜到底。** 整段是一次不切换的镜头。一个主角从头走到尾，可以是产品、一根线、一个形状或一个字，每一步长成、变成或让出下一个画面：推近看到细节，拉远看到全貌，转过去看到背面，穿过去进入下一个场景。
-- **主角从产品里找。** 主角是这个产品处理的那样东西，在滚动里走完它自己的过程。找不到只属于这个产品的主角时，退回下面的转场手法，不用通用的漂浮几何。
-- **停下来再说话。** 每个镜头留一段静止，文字在静止时出现；边动边读很累。
-- **视差要有真实的前后。** 只在画面本来就有远近层次时用：前景的物体、中景、远处的背景，越近动得越多，差别要小。正文、按钮和表单不做视差；大标题作为图形层时，按上面的首屏景深处理。
-- **转场也是镜头。** 一个圆从某一点扩开，带出下一节；推进一张图，穿过它到达下一节；背景色在章节之间随阅读慢慢变；一句宣言随滚动逐字亮起。每种手法一页只用一次。
-- **倒着滚也成立。** 每一帧只由滚动位置决定，往回滚自然倒放，刷新或跳到中间也立刻是对的画面。不接管用户的滚动。
-- **留出口。** 长段落前给一个跳过入口；减少动态效果时，把每个静止画面按顺序排成普通区块。
-- **代码做不出来的，交给视频。** 用户想要很强的首屏动画，而效果要靠生成视频或序列帧才做得出来，例如角色转身、产品拆解、镜头穿越场景，可以告诉用户用 [oil-motion](https://github.com/oil-oil/oil-motion) 来做。CSS、SVG、着色器能完成的仍自己做；同一次对话只提一次。
+- **Continuous shot.** Treat the whole sequence as one uncut shot. One lead travels from beginning to end—a product, line, shape, or word—growing, changing, or revealing the next scene: push in for detail, pull back for context, turn to the back, or pass through into a new scene.
+- **Find the lead in the product.** It should be something the product handles, completing its own process as users scroll. If no product-specific lead exists, use one of the transition techniques below instead of generic floating geometry.
+- **Pause before speaking.** Leave a still moment in every shot and show text while still; reading during movement is tiring.
+- **Use parallax only for real depth.** Apply it only when the image already has foreground, middle ground, and distant background layers. Nearby layers move more, with subtle differences. Do not apply parallax to body copy, buttons, or forms; treat oversized headings as graphic layers using the hero-depth rules above.
+- **Transitions are shots too.** A circle may expand from a point to reveal the next section; push into an image and pass through it; shift the background color across chapters; or reveal a manifesto word by word as users scroll. Use each technique only once per page.
+- **Reverse scrolling must work.** Derive each frame solely from scroll position, so reverse scrolling reverses naturally and refreshes or jumps to the middle render the correct frame immediately. Do not take control of the user's scrolling.
+- **Provide an exit.** Add a skip link before long sequences. With reduced motion enabled, arrange every still frame as ordinary sequential sections.
+- **Use video when code cannot deliver the effect.** For dramatic hero animation that needs generated video or frame sequences—such as a character turning, product disassembly, or a camera moving through a scene—suggest [oil-motion](https://github.com/oil-oil/oil-motion). Implement effects possible with CSS, SVG, or shaders yourself. Mention the tool only once per conversation.
 
-## 滚动交互的两种模式
+## Two scroll interaction modes
 
-滚动带来的变化分两种模式：
+Scrolling can drive changes in two ways:
 
-- **滑动驱动（Scroll-Driven）。** 动画进程与滚动距离严格 1:1 映射（Scrub）。用户停下则动画停下，往回滚则倒放。首屏景深、一镜到底、3D 视角变换和模型解构只用滑动驱动；除首屏景深外，一镜到底一页最多一段。
-- **滑动触发（Scroll-Triggered）。** 元素滚入视口阈值时，触发一段按自身时长播放的独立动画（如卡片进场、数字上涨）。它什么时候播完由代码决定，不跟着滚动条走。
-  - **默认单向一次性（Once）。** 触发后样式固定，用户向上回滚不重播、不复位，不在阅读中途让内容反复飞入或闪烁。
-  - **离开重置（Reset on Leave）。** 只有强节奏的纯展示页才允许在完全移出视口后重置，不在视口临界点反复触发。
+- **Scroll-driven.** Map animation progress strictly 1:1 to scroll distance (scrub). The animation stops when users stop and reverses when they scroll back. Use this for hero depth, continuous shots, 3D camera changes, and model disassembly. Apart from hero depth, use at most one continuous shot per page.
+- **Scroll-triggered.** When an element crosses a viewport threshold, start an independent animation with its own duration (such as a card entrance or rising number). Code determines when it finishes; it does not follow the scrollbar.
+  - **Once (default).** Keep the resulting style after it triggers. Do not replay or reset when scrolling up, or make content repeatedly fly in or flash while reading.
+  - **Reset on leave.** Allow reset after the element fully leaves the viewport only on strongly paced, purely visual pages. Do not retrigger repeatedly near the viewport boundary.
 
-## 平滑滚动与全屏分段
+## Smooth scrolling and full-screen snapping
 
-- **平滑滚动只管滚起来顺不顺，不算动效。** 用 Lenis 这类库，是为了消掉鼠标滚轮一格一格的跳动，让滑动驱动的动画和视差走得均匀。后台、仪表盘、表单和长文档不开全局平滑滚动，保持原生滚动的即时响应。
-- **慎用全屏分段滚动（Snap Scroll）。** 隐藏滚动条、单次滑动切换整屏的做法只适合特定的全屏展厅与作品封面，常规业务和长文本不用。
+- **Smooth scrolling controls scroll feel; it is not itself an animation.** Libraries such as Lenis reduce wheel-step jumps so scroll-driven motion and parallax are even. Do not enable global smooth scrolling for admin panels, dashboards, forms, or long documents; preserve native immediate response.
+- **Use full-screen snap scrolling sparingly.** Hiding the scrollbar and switching whole screens with one gesture suits only specific full-screen galleries and portfolio covers, not ordinary business flows or long text.
 
-## 动效库
+## Animation libraries
 
-落地页的滚动动效必须用成熟的动效库，不手写滚动监听和逐帧计算：
+Landing-page scroll motion must use a mature animation library; do not hand-write scroll listeners and per-frame calculations:
 
-- **没有框架的页面**：GSAP，滚动用 ScrollTrigger（`scrub` 做滑动驱动，`once` 做滑动触发，`pin` 固定舞台），大标题拆字用 SplitText，元素换位置用 Flip。平滑滚动用 Lenis，并接进 GSAP 的时钟：`lenis.on('scroll', ScrollTrigger.update)`、`gsap.ticker.add((t) => lenis.raf(t * 1000))`、`gsap.ticker.lagSmoothing(0)`。GSAP 和它的插件都可以免费使用。
-- **React、Vue 等项目**：沿用项目已有的动效库（Motion、GSAP 等）；没有时加 GSAP，不另外手写一套。
-- **需要离线打开的作品**：把库文件按固定版本放进作品目录，从本地引用，不依赖 CDN。
-- **减少动态效果**：用 `gsap.matchMedia()` 分开两套：减少时不固定、不缩放，所有区块直接到位，主叙事排成按顺序的静止画面。
-- 只动变换、透明度和滤镜。固定舞台的外层高度就是这段的滚动距离；离屏的动画由库自动暂停。窄屏可以缩短距离、降低幅度，但选定的手法都要保留。
+- **Pages without a framework**: Use GSAP with ScrollTrigger (`scrub` for scroll-driven motion, `once` for scroll-triggered motion, `pin` for pinned stages), SplitText for splitting large headings, and Flip for repositioning elements. For smooth scrolling, connect Lenis to GSAP's ticker: `lenis.on('scroll', ScrollTrigger.update)`, `gsap.ticker.add((t) => lenis.raf(t * 1000))`, and `gsap.ticker.lagSmoothing(0)`. GSAP and its plugins are free to use.
+- **React, Vue, and similar projects**: Keep the animation library already used in the project (Motion, GSAP, etc.). If there is none, add GSAP instead of writing a new system.
+- **Offline deliverables**: Include a pinned library version in the deliverable directory and reference it locally; do not depend on a CDN.
+- **Reduced motion**: Use `gsap.matchMedia()` for two modes. In reduced motion, do not pin or scale; show all sections directly and arrange the main narrative as sequential still frames.
+- Animate only transforms, opacity, and filters. The pinned stage's outer height defines its scroll distance; the library should automatically pause off-screen animations. Shorten distance or reduce amplitude on narrow screens while preserving the selected techniques.
 
-## 检查
+## Review
 
-从头滚到底，再滚回去，各看一遍：往回滚是否倒放、跳到中段刷新画面是否正确、文字是否在静止时出现、窄屏选定的手法是否都在、开启“减少动态效果”后是否所有内容直接可读。
+Scroll from the beginning to the end and back. Check that reverse scrolling reverses motion, refreshing after jumping to the middle renders the correct scene, text appears during still moments, selected techniques remain on narrow screens, and all content is immediately readable with “Reduce motion” enabled.
