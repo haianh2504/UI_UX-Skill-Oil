@@ -124,7 +124,7 @@ class CheckUpdateTest(unittest.TestCase):
         env.update(extra)
         self.last_env = env
         script = self.skill / "scripts" / ("check_update.sh" if launcher else "check_update.py")
-        result = subprocess.run([SH if launcher else sys.executable, str(script), *(['--update'] if update else [])],
+        result = subprocess.run([SH if launcher else sys.executable, str(script), *(['--update'] if update else ['--check'])],
                                 capture_output=True, text=True, env=env, timeout=30, encoding="utf-8")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")

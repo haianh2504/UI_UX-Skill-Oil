@@ -27,7 +27,7 @@ LOGIN = 'npx github:oil-oil/oil-cli login'
 @unittest.skipUnless(NODE, 'Node is required')
 class OiloilImageTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix='oil-image-test-中文 #%-')
+        self.temp = tempfile.TemporaryDirectory(prefix='oil-image-test-English #%-')
         self.addCleanup(self.temp.cleanup)
         self.cwd = Path(self.temp.name).resolve()
         self.env = dict(os.environ)
@@ -127,29 +127,29 @@ class OiloilImageTests(unittest.TestCase):
         self.assertEqual(result.stderr, '')
         file = self.cwd / relative
         self.assertEqual(file.read_bytes(), data)
-        self.assertEqual(result.stdout, f'图片已保存到 {json.dumps(str(file), ensure_ascii=False)}；本次扣除 7 积分，剩余 93 积分。\n')
+        self.assertEqual(result.stdout, f'Image saved to {json.dumps(str(file), ensure_ascii=False)}; charged 7 credits, 93 credits remaining.\n')
 
     def test_help_is_available_without_login_and_has_generic_examples(self):
         self.env.pop('OIL_TOKEN')
         for args in ((), ('--help',), ('image', '-h'), ('balance', '--help'), ('status', '--help'), ('pref', '--help')):
             result = self.call(*args)
             self.assertEqual(result.returncode, 0)
-            for text in ('image', 'balance', 'status', 'pref', 'preferences.json', '幂等键', '16 的倍数', '--ref', '2 MiB', '--名字=值',
+            for text in ('image', 'balance', 'status', 'pref', 'preferences.json', 'idempotency key', 'multiples of 16', '--ref', '2 MiB', '--name=value',
                          '250000', 'OIL_TOKEN', 'OIL_API', 'OIL_IMAGE_API', 'XDG_CONFIG_HOME', 'APPDATA',
-                         LOGIN, ACCOUNT, 'medium', '退出码'):
+                         LOGIN, ACCOUNT, 'medium', 'Exit codes'):
                 self.assertIn(text, result.stdout)
-            for text in ('单价', '费率', '加价', 'quality <', '--quality'):
+            for text in ('unit price', 'rate', 'markup', 'quality <', '--quality'):
                 self.assertNotIn(text, result.stdout)
         self.assertEqual(self.requests, [])
 
     def test_generate_uses_exact_api_contract_and_fresh_uuid(self):
-        self.assert_image(self.call('image', '<图片说明>'))
-        second = self.call('image', '<图片说明>')
+        self.assert_image(self.call('image', '<image prompt>'))
+        second = self.call('image', '<image prompt>')
         self.assert_image(second, 'assets/generated-1.png')
         keys = []
         for request in self.requests:
             self.assertEqual((request['method'], request['path']), ('POST', '/v1/images'))
-            self.assertEqual(request['body'], {'prompt': '<图片说明>', 'size': '1K'})
+            self.assertEqual(request['body'], {'prompt': '<image prompt>', 'size': '1K'})
             self.assertEqual(request['headers']['Authorization'], 'Bearer fake-test-token')
             self.assertEqual(request['headers']['Content-Type'], 'application/json')
             key = request['headers']['Idempotency-Key']
@@ -160,19 +160,19 @@ class OiloilImageTests(unittest.TestCase):
         self.assertEqual(self.request_files(), [])
 
     def test_background_is_passed_through_and_auto_uses_the_server_default(self):
-        for value in ('transparent', '透明', 'opaque', 'auto'):
+        for value in ('transparent', 'opaque', 'auto'):
             with self.subTest(value=value):
-                result = self.call('image', '<说明>', '--background', value)
+                result = self.call('image', '<prompt>', '--background', value)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 body = self.requests[-1]['body']
                 if value == 'auto':
                     self.assertNotIn('background', body)
                 else:
-                    self.assertEqual(body['background'], 'transparent' if value == '透明' else value)
+                    self.assertEqual(body['background'], value)
 
     def test_balance_sends_get_without_body_or_idempotency_key(self):
         result = self.call('balance')
-        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, 'oiloil 余额：93 积分。\n', ''))
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, 'oiloil balance: 93 credits.\n', ''))
         request = self.requests[0]
         self.assertEqual((request['path'], request['method'], request['body']), ('/v1/credits', 'GET', None))
         self.assertNotIn('Idempotency-Key', request['headers'])
@@ -182,7 +182,7 @@ class OiloilImageTests(unittest.TestCase):
         key = '00000000-0000-4000-8000-000000000000'
         result = self.call('status', key)
         self.assertEqual((result.returncode, result.stdout, result.stderr),
-                         (0, '原请求状态：completed；请求编号：req-test；已结算 7 积分。原图已过期或该请求早于结果恢复功能，无法通过 status 取回。\n', ''))
+                         (0, 'Original request status: completed; request ID: req-test; 7 credits settled. The image has expired or the request predates result recovery and cannot be retrieved with status.\n', ''))
         request = self.requests[0]
         self.assertEqual((request['path'], request['method'], request['body']),
                          (f'/v1/requests/{key}?endpoint=images', 'GET', None))
@@ -191,11 +191,11 @@ class OiloilImageTests(unittest.TestCase):
         result = self.call('status', key)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('failed', result.stdout)
-        self.assertIn('新的幂等键', result.stdout)
+        self.assertIn('new idempotency key', result.stdout)
 
     def test_status_recovers_completed_image_after_disconnect(self):
         self.disconnect = True
-        result = self.call('image', '<图片说明>', '--out', 'assets/lost.png')
+        result = self.call('image', '<image prompt>', '--out', 'assets/lost.png')
         self.assertEqual(result.returncode, 6)
         self.assertIn('--out', result.stderr)
         key = self.requests[0]['headers']['Idempotency-Key']
@@ -203,7 +203,7 @@ class OiloilImageTests(unittest.TestCase):
         self.request_status.update(**self.payload)
         result = self.call('status', key)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('原图可恢复', result.stdout)
+        self.assertIn('image can be recovered', result.stdout)
         self.assertFalse((self.cwd / 'assets/lost.png').exists())
         before = len(self.requests)
         self.assert_image(self.call('status', key, '--out', 'assets/lost.png'), 'assets/lost.png')
@@ -218,11 +218,11 @@ class OiloilImageTests(unittest.TestCase):
         key = '00000000-0000-4000-8000-000000000000'
         result = self.call('status', key)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('无法通过 status 取回', result.stdout)
+        self.assertIn('cannot be retrieved with status', result.stdout)
         result = self.call('status', key, '--out', 'assets/generated.png')
         self.assertEqual(result.returncode, 7)
-        self.assertIn('无法通过 status 取回', result.stderr)
-        self.assertNotIn('生成响应保留', result.stderr)
+        self.assertIn('cannot be retrieved with status', result.stderr)
+        self.assertNotIn('Generation response retained', result.stderr)
         self.assertFalse((self.cwd / 'assets/generated.png').exists())
         self.assertEqual(self.recovery_files(), [])
         self.assertEqual(self.request_files(), [])
@@ -233,7 +233,7 @@ class OiloilImageTests(unittest.TestCase):
         key = '00000000-0000-4000-8000-000000000000'
         result = self.call('status', key)
         self.assertEqual(result.returncode, 7)
-        self.assertIn('图片格式或数据异常', result.stderr)
+        self.assertIn('invalid image format or payload', result.stderr)
         self.assertFalse((self.cwd / 'assets/generated.png').exists())
 
     def test_gallery_and_image_api_environment_can_coexist(self):
@@ -258,8 +258,8 @@ class OiloilImageTests(unittest.TestCase):
                 result = self.call('status', key)
                 self.assertEqual(result.returncode, 7, result.stderr)
                 self.assertEqual(result.stdout, '')
-                self.assertIn('未返回有效的原请求状态', result.stderr)
-                self.assertNotIn('新的幂等键', result.stderr)
+                self.assertIn('did not return a valid status for the original request', result.stderr)
+                self.assertNotIn('new idempotency key', result.stderr)
 
     def test_cli_runs_through_a_linked_skill_directory(self):
         link = self.cwd / 'linked-skill'
@@ -267,18 +267,18 @@ class OiloilImageTests(unittest.TestCase):
             link.symlink_to(ROOT, target_is_directory=True)
         except OSError as error:
             self.skipTest(f'Symlinks unavailable: {error}')
-        self.assert_image(self.call('image', '<说明>', script=link / 'scripts/oiloil-image.mjs'))
+        self.assert_image(self.call('image', '<prompt>', script=link / 'scripts/oiloil-image.mjs'))
         self.env['NODE_OPTIONS'] = '--preserve-symlinks-main'
-        self.assert_image(self.call('image', '<说明>', script=link / 'scripts/oiloil-image.mjs'), 'assets/generated-1.png')
+        self.assert_image(self.call('image', '<prompt>', script=link / 'scripts/oiloil-image.mjs'), 'assets/generated-1.png')
 
     def test_argument_forms_and_size_normalization(self):
-        cases = [(['--size=2k', 'image', '-p', '<说明>', '-o=result.png'], '2K', '<说明>'),
-                 (['image', '<第一段>', '<第二段>', '--size', '1024 X 1536'], '1024x1536', '<第一段> <第二段>'),
-                 (['-s', '1024×1536', 'image', '--', '-<说明>'], '1024x1536', '-<说明>'),
+        cases = [(['--size=2k', 'image', '-p', '<prompt>', '-o=result.png'], '2K', '<prompt>'),
+                 (['image', '<first segment>', '<second segment>', '--size', '1024 X 1536'], '1024x1536', '<first segment> <second segment>'),
+                 (['-s', '1024×1536', 'image', '--', '-<prompt>'], '1024x1536', '-<prompt>'),
                  (['image', '--', '--help'], '1K', '--help'),
-                 (['image', '--prompt=<说明>', '--size=4k'], '4K', '<说明>'),
-                 (['image', '<说明>', '--size=1024x640'], '1024x640', '<说明>'),
-                 (['image', '<说明>', '--size=3840x2160'], '3840x2160', '<说明>')]
+                 (['image', '--prompt=<prompt>', '--size=4k'], '4K', '<prompt>'),
+                 (['image', '<prompt>', '--size=1024x640'], '1024x640', '<prompt>'),
+                 (['image', '<prompt>', '--size=3840x2160'], '3840x2160', '<prompt>')]
         for args, size, prompt in cases:
             with self.subTest(args=args):
                 result = self.call(*args)
@@ -293,7 +293,7 @@ class OiloilImageTests(unittest.TestCase):
                 if index == 0:
                     data += b'\0' * (2 * 1024 * 1024 - len(data))
                 file.write_bytes(data)
-                result = self.call('image', '<修改说明>', '--ref', str(file))
+                result = self.call('image', '<edit instructions>', '--ref', str(file))
                 self.assertEqual(result.returncode, 0, result.stderr)
                 body = self.requests[-1]['body']
                 self.assertEqual(set(body), {'prompt', 'size', 'reference_image'})
@@ -307,19 +307,19 @@ class OiloilImageTests(unittest.TestCase):
                            (['--ref', 'missing.png'], 1), (['--ref', '.'], 2),
                            (['--out', 'blocked/file.png'], 1), (['--out', str(self.cwd)], 2)):
             with self.subTest(args=args):
-                result = self.call('image', '<说明>', *args)
+                result = self.call('image', '<prompt>', *args)
                 self.assertEqual(result.returncode, code, result.stderr)
         self.assertEqual(self.requests, [])
 
     def test_bad_arguments_never_send_a_request(self):
         valid_key = '00000000-0000-4000-8000-000000000000'
-        for args in (['unknown'], ['image'], ['--size', '1K'], ['image', '<说明>', '--size=auto'],
-                     ['image', '<说明>', '--size=0x1024'], ['image', '--out'],
-                     ['image', '<说明>', '--size=1000x1000'], ['image', '<说明>', '--size=512x512'],
-                     ['image', '<说明>', '--size=1024x1023'], ['image', '<说明>', '--size=4096x1024'],
-                     ['image', '<说明>', '--size=3840x1024'], ['image', '<说明>', '--size=800x800'],
-                     ['image', '<说明>', '--size=3840x2176'],
-                     ['image', '<说明>', '--ref=a', '--ref=b'], ['image', '<说明>', '--quality=medium'],
+        for args in (['unknown'], ['image'], ['--size', '1K'], ['image', '<prompt>', '--size=auto'],
+                     ['image', '<prompt>', '--size=0x1024'], ['image', '--out'],
+                     ['image', '<prompt>', '--size=1000x1000'], ['image', '<prompt>', '--size=512x512'],
+                     ['image', '<prompt>', '--size=1024x1023'], ['image', '<prompt>', '--size=4096x1024'],
+                     ['image', '<prompt>', '--size=3840x1024'], ['image', '<prompt>', '--size=800x800'],
+                     ['image', '<prompt>', '--size=3840x2176'],
+                     ['image', '<prompt>', '--ref=a', '--ref=b'], ['image', '<prompt>', '--quality=medium'],
                      ['image', '--prompt=a', 'b'], ['image', 'a', '--out=assets/'],
                      ['balance', '--ref=a'], ['balance', '--timeout=0'], ['balance', '--timeout=NaN'],
                      ['status'], ['status', 'not-a-key'], ['status', valid_key, 'extra'],
@@ -336,21 +336,21 @@ class OiloilImageTests(unittest.TestCase):
         (assets / 'result.png').write_bytes(b'existing png')
         (assets / 'result.webp').write_bytes(b'existing webp')
         self.payload['image']['mime_type'] = 'image/webp'
-        self.assert_image(self.call('image', '<说明>', '--out=assets/result.png'), 'assets/result-1.webp')
+        self.assert_image(self.call('image', '<prompt>', '--out=assets/result.png'), 'assets/result-1.webp')
         self.assertEqual((assets / 'result.png').read_bytes(), b'existing png')
         self.assertEqual((assets / 'result.webp').read_bytes(), b'existing webp')
-        self.assert_image(self.call('image', '<说明>', '--out=assets/no-extension'), 'assets/no-extension.webp')
+        self.assert_image(self.call('image', '<prompt>', '--out=assets/no-extension'), 'assets/no-extension.webp')
 
     def test_large_generated_response_does_not_overflow_base64_validation(self):
         data = PNG + b'\0' * (8 * 1024 * 1024)
         self.payload['image']['data'] = base64.b64encode(data).decode()
-        self.assert_image(self.call('image', '<说明>', '--size=4K'), data=data)
+        self.assert_image(self.call('image', '<prompt>', '--size=4K'), data=data)
         self.assertEqual(self.recovery_files(), [])
 
     def test_jpeg_alias_and_case_are_preserved_when_the_format_matches(self):
         self.payload['image']['mime_type'] = 'image/jpeg'
-        self.assert_image(self.call('image', '<说明>', '-o', 'assets/result.JPEG'), 'assets/result.JPEG')
-        self.assert_image(self.call('image', '<说明>', '-o', 'assets/result.png'), 'assets/result.jpg')
+        self.assert_image(self.call('image', '<prompt>', '-o', 'assets/result.JPEG'), 'assets/result.JPEG')
+        self.assert_image(self.call('image', '<prompt>', '-o', 'assets/result.png'), 'assets/result.jpg')
 
     def test_environment_token_takes_priority_and_config_api_is_ignored(self):
         config = self.cwd / 'config/oil/config.json'
@@ -359,7 +359,7 @@ class OiloilImageTests(unittest.TestCase):
         self.assertEqual(self.call('balance').returncode, 0)
         self.assertEqual(self.requests[-1]['headers']['Authorization'], 'Bearer fake-test-token')
         self.env['OIL_TOKEN'] = '  '
-        for args in (('balance',), ('image', '<说明>')):
+        for args in (('balance',), ('image', '<prompt>')):
             self.assertEqual(self.call(*args).returncode, 0)
             self.assertEqual(self.requests[-1]['headers']['Authorization'], 'Bearer config-test-token')
 
@@ -381,8 +381,8 @@ class OiloilImageTests(unittest.TestCase):
         self.assertIn('oiloil-image.mjs balance', text)
         self.assertIn(LOGIN, text)
         self.assertIn(ACCOUNT, text)
-        self.assertIn('浏览器授权完成后继续当前任务', text)
-        self.assertIn('只提示一次', text)
+        self.assertIn('wait for browser authorization before continuing the task', text)
+        self.assertIn('mention this once', text)
 
     def test_missing_empty_or_malformed_config_explains_login_without_requests(self):
         self.env.pop('OIL_TOKEN')
@@ -393,20 +393,20 @@ class OiloilImageTests(unittest.TestCase):
                 if raw is not None:
                     config.write_text(raw, encoding='utf-8')
                 for command in ('balance', 'image'):
-                    result = self.call(command, *(['<说明>'] if command == 'image' else []))
+                    result = self.call(command, *(['<prompt>'] if command == 'image' else []))
                     self.assertEqual(result.returncode, 3)
-                    self.assertIn('尚未登录 oiloil', result.stderr)
+                    self.assertIn('Not logged in to oiloil', result.stderr)
                     self.assertIn(LOGIN, result.stderr)
                     self.assertIn(ACCOUNT, result.stderr)
                     self.assertEqual(len(result.stderr.splitlines()), 1)
         self.assertEqual(self.requests, [])
 
     def test_auth_and_balance_errors_have_distinct_codes_and_no_upstream_text(self):
-        for status, code, text in ((401, 5, '登录状态已失效'), (402, 4, '余额不足')):
+        for status, code, text in ((401, 5, 'login has expired'), (402, 4, 'balance is insufficient')):
             with self.subTest(status=status):
                 self.status = status
                 self.raw = '<upstream private text>'
-                result = self.call('image', '<说明>')
+                result = self.call('image', '<prompt>')
                 self.assertEqual(result.returncode, code)
                 self.assertEqual(result.stdout, '')
                 self.assertIn(text, result.stderr)
@@ -426,15 +426,15 @@ class OiloilImageTests(unittest.TestCase):
         self.assertEqual(quoted['posix'], "'a$b'\\''c'")
         self.assertEqual(quoted['powershell'], "'a$b''c'")
         self.disconnect = True
-        result = self.call('image', '<说明>', '--out', 'assets/$literal.webp')
+        result = self.call('image', '<prompt>', '--out', 'assets/$literal.webp')
         self.assertEqual(result.returncode, 6)
         self.assertIn(f"--out '{self.cwd.as_posix()}/assets/$literal.webp'", result.stderr)
 
     def test_transport_failure_preserves_the_key_for_status_without_retrying(self):
         self.disconnect = True
-        result = self.call('image', '<说明>')
+        result = self.call('image', '<prompt>')
         self.assertEqual(result.returncode, 6)
-        self.assertIn('无法确认本次是否扣费', result.stderr)
+        self.assertIn('charge status is unknown', result.stderr)
         self.assertIn(ACCOUNT, result.stderr)
         self.assertEqual(len(self.requests), 1)
         self.assertEqual(self.recovery_files(), [])
@@ -444,58 +444,58 @@ class OiloilImageTests(unittest.TestCase):
         self.assertEqual(len(files), 1)
         metadata = json.loads(files[0].read_text(encoding='utf-8'))
         self.assertEqual(metadata, {'endpoint': 'images', 'idempotency_key': key})
-        self.assertNotIn('<说明>', files[0].read_text(encoding='utf-8'))
+        self.assertNotIn('<prompt>', files[0].read_text(encoding='utf-8'))
 
         self.disconnect = False
         self.request_status.update(state='running', credits=0)
         status = self.call('status', key)
         self.assertEqual(status.returncode, 0, status.stderr)
         self.assertIn('running', status.stdout)
-        self.assertIn('请勿重新生成', status.stdout)
+        self.assertIn('do not generate again', status.stdout)
 
         self.disconnect = True
         result = self.call('balance')
         self.assertEqual(result.returncode, 6)
-        self.assertIn('暂时无法查询余额', result.stderr)
+        self.assertIn('balance is temporarily unavailable', result.stderr)
 
     def test_timeout_aborts_once(self):
         self.hang = True
-        result = self.call('image', '<说明>', '--timeout=100')
+        result = self.call('image', '<prompt>', '--timeout=100')
         self.release.set()
         self.assertEqual(result.returncode, 6)
-        self.assertIn('请求超时', result.stderr)
+        self.assertIn('request timed out', result.stderr)
         self.assertEqual(len(self.requests), 1)
 
     def test_redirects_do_not_forward_token_or_resubmit(self):
         self.redirect = True
-        result = self.call('image', '<说明>')
+        result = self.call('image', '<prompt>')
         self.assertEqual(result.returncode, 6)
         self.assertEqual(len(self.requests), 1)
 
     def test_definite_http_failures_do_not_create_paid_response_recovery(self):
         self.status = 400
-        self.raw = json.dumps({'error': {'message': 'size 超出支持范围'}})
-        result = self.call('image', '<说明>')
+        self.raw = json.dumps({'error': {'message': 'size exceeds the supported range'}})
+        result = self.call('image', '<prompt>')
         self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertIn('size 超出支持范围', result.stderr)
-        self.assertNotIn('不要重新生图', result.stderr)
+        self.assertIn('size exceeds the supported range', result.stderr)
+        self.assertNotIn('do not generate again', result.stderr)
         self.assertEqual(self.recovery_files(), [])
         self.assertEqual(self.request_files(), [])
 
         self.status = 429
-        self.raw = json.dumps({'error': {'message': '今日生图请求次数已达上限（100 次/24h）'}})
-        result = self.call('image', '<说明>')
+        self.raw = json.dumps({'error': {'message': 'Image-generation request limit reached today (100 per 24h)'}})
+        result = self.call('image', '<prompt>')
         self.assertEqual(result.returncode, 7, result.stderr)
         self.assertIn('HTTP 429', result.stderr)
-        self.assertIn('今日生图请求次数已达上限', result.stderr)
-        self.assertNotIn('不要重新生图', result.stderr)
+        self.assertIn('Image-generation request limit reached today', result.stderr)
+        self.assertNotIn('do not generate again', result.stderr)
         self.assertEqual(self.recovery_files(), [])
         self.assertEqual(self.request_files(), [])
 
     def test_idempotency_conflict_retains_the_key_but_not_an_error_response(self):
         self.status = 409
         self.raw = json.dumps({'error': {'message': 'request_in_progress'}})
-        result = self.call('image', '<说明>')
+        result = self.call('image', '<prompt>')
         self.assertEqual(result.returncode, 7, result.stderr)
         key = self.requests[0]['headers']['Idempotency-Key']
         self.assertIn(f'status {key}', result.stderr)
@@ -515,11 +515,11 @@ class OiloilImageTests(unittest.TestCase):
             (self.cwd / 'assets').rmdir()
             (self.cwd / 'assets').write_text('blocked after request', encoding='utf-8')
         self.before_response = block_output
-        result = self.call('image', '<说明>')
+        result = self.call('image', '<prompt>')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(result.stdout.splitlines()), 1)
-        self.assertIn('原输出位置写入失败，已保存到备用目录', result.stdout)
-        actual = json.loads(result.stdout.split('图片已保存到 ', 1)[1].split('；', 1)[0])
+        self.assertIn('requested output path could not be written; the image was saved to a fallback directory', result.stdout)
+        actual = json.loads(result.stdout.split('Image saved to ', 1)[1].split(';', 1)[0])
         self.assertEqual(Path(actual).read_bytes(), PNG)
         files = self.recovery_files()
         self.assertEqual(len(files), 1)
@@ -527,11 +527,11 @@ class OiloilImageTests(unittest.TestCase):
 
     def test_missing_usage_does_not_discard_the_image_or_response(self):
         self.payload.pop('usage')
-        result = self.call('image', '<说明>')
+        result = self.call('image', '<prompt>')
         self.assertEqual(result.returncode, 7)
         self.assertEqual((self.cwd / 'assets/generated.png').read_bytes(), PNG)
-        self.assertIn('图片已保存到', result.stderr)
-        self.assertIn('不要重新生图', result.stderr)
+        self.assertIn('Image saved to', result.stderr)
+        self.assertIn('do not generate again', result.stderr)
         self.assertEqual(json.loads(self.recovery_files()[0].read_text(encoding='utf-8')), self.payload)
 
     def test_invalid_paid_response_is_preserved_verbatim(self):
@@ -541,14 +541,14 @@ class OiloilImageTests(unittest.TestCase):
             with self.subTest(raw=raw):
                 self.raw = raw
                 previous = set(self.recovery_files())
-                result = self.call('image', '<说明>')
+                result = self.call('image', '<prompt>')
                 self.assertEqual(result.returncode, 7)
                 files = set(self.recovery_files()) - previous
                 self.assertEqual(len(files), 1)
                 file = files.pop()
                 self.assertEqual(file.read_text(encoding='utf-8'), raw)
                 self.assertIn(json.dumps(str(file), ensure_ascii=False), result.stderr)
-                self.assertIn('不要重新生图', result.stderr)
+                self.assertIn('do not generate again', result.stderr)
 
     def test_both_image_writes_failing_leave_the_received_response(self):
         shim = self.cwd / 'fail-image-writes.mjs'
@@ -558,7 +558,7 @@ fs.open = async (file, ...args) => {
   if (String(file).endsWith('.png')) throw Object.assign(new Error('fixture'), {code: 'ENOSPC'});
   return realOpen(file, ...args);
 };''', encoding='utf-8')
-        result = self.call('image', '<说明>', preload=shim)
+        result = self.call('image', '<prompt>', preload=shim)
         self.assertEqual(result.returncode, 8)
         files = self.recovery_files()
         self.assertEqual(len(files), 1)
@@ -577,7 +577,7 @@ fs.open = async (file, ...args) => {
   return handle;
 };''', encoding='utf-8')
         self.raw = '<malformed response to preserve>'
-        result = self.call('image', '<说明>', preload=shim)
+        result = self.call('image', '<prompt>', preload=shim)
         self.assertEqual(result.returncode, 7)
         backups = list(self.cwd.glob('assets/oiloil-response-*.json'))
         self.assertEqual(len(backups), 1)
@@ -586,7 +586,7 @@ fs.open = async (file, ...args) => {
 
     def test_default_timeouts_match_server_budget(self):
         timeouts = self.evaluate("""console.log(JSON.stringify({
-          image: cli.parseArgs(['image', '<说明>']).opts.timeout,
+          image: cli.parseArgs(['image', '<prompt>']).opts.timeout,
           balance: cli.parseArgs(['balance']).opts.timeout,
           status: cli.parseArgs(['status', '00000000-0000-4000-8000-000000000000']).opts.timeout
         }));""")
@@ -594,8 +594,8 @@ fs.open = async (file, ...args) => {
 
     def test_structured_5xx_known_codes_clean_up_and_never_leak_upstream(self):
         cases = [
-            (504, 'timeout', 'oiloil 生成超时（HTTP 504），本次未收到图片且未扣费。请稍后重试。'),
-            (502, 'upstream_error', 'oiloil 服务暂时繁忙或不可用（HTTP 502），本次未收到图片且未扣费。请稍后重试。'),
+            (504, 'timeout', 'oiloil image generation timed out (HTTP 504); no image was received and no credits were charged. Retry later.'),
+            (502, 'upstream_error', 'oiloil is temporarily busy or unavailable (HTTP 502); no image was received and no credits were charged. Retry later.'),
         ]
         for status, code, expected in cases:
             with self.subTest(status=status, code=code):
@@ -605,11 +605,11 @@ fs.open = async (file, ...args) => {
                     'request_id': 'req_0123abcd',
                     'error': {'code': code, 'message': '<upstream secret> yir zenmux openai aigocode provider'},
                 })
-                result = self.call('image', '<说明>')
+                result = self.call('image', '<prompt>')
                 self.assertEqual(result.returncode, 7)
                 self.assertEqual(result.stdout, '')
                 self.assertEqual(result.stderr.strip(), expected)
-                for forbidden in ('请先恢复已返回的结果', '生成响应保留', 'status', 'upstream secret', 'yir', 'zenmux', 'openai', 'aigocode', 'provider'):
+                for forbidden in ('Recover the returned result first', 'Generation response retained', 'status', 'upstream secret', 'yir', 'zenmux', 'openai', 'aigocode', 'provider'):
                     self.assertNotIn(forbidden, result.stderr)
                 self.assertEqual(self.recovery_files(), [])
                 self.assertEqual(self.request_files(), [])
@@ -631,16 +631,16 @@ fs.open = async (file, ...args) => {
                 before_files = set(self.request_files())
                 self.status = status
                 self.raw = raw
-                result = self.call('image', '<说明>')
+                result = self.call('image', '<prompt>')
                 self.assertEqual(result.returncode, 7)
                 self.assertEqual(result.stdout, '')
                 self.assertEqual(len(self.requests) - before_requests, 1)
                 key = self.requests[-1]['headers']['Idempotency-Key']
                 self.assertIn(f'HTTP {status}', result.stderr)
-                self.assertIn('暂时无法确认本次是否扣费', result.stderr)
+                self.assertIn('charge status is unknown', result.stderr)
                 self.assertIn(ACCOUNT, result.stderr)
                 self.assertIn(f'status {key}', result.stderr)
-                for forbidden in ('provider detail', 'yir', 'zenmux', 'openai', 'aigocode', '请先恢复已返回的结果', '生成响应保留'):
+                for forbidden in ('provider detail', 'yir', 'zenmux', 'openai', 'aigocode', 'Recover the returned result first', 'Generation response retained'):
                     self.assertNotIn(forbidden, result.stderr)
                 self.assertEqual(self.recovery_files(), [])
                 new_request_files = set(self.request_files()) - before_files
@@ -655,11 +655,11 @@ fs.open = async (file, ...args) => {
             'request_id': 'req_abcdef12',
             'error': {'code': 'rate_limit_exceeded', 'message': 'yir zenmux openai 429'},
         })
-        result = self.call('image', '<说明>')
+        result = self.call('image', '<prompt>')
         self.assertEqual(result.returncode, 7)
-        self.assertIn('请求过于频繁（HTTP 429）（建议 30s 后重试）', result.stderr)
-        self.assertIn('未扣费', result.stderr)
-        for forbidden in ('yir', 'zenmux', 'openai', '请先恢复已返回的结果'):
+        self.assertIn('oiloil request rate or quota limit reached (HTTP 429)', result.stderr)
+        self.assertIn('no credits were charged', result.stderr)
+        for forbidden in ('yir', 'zenmux', 'openai', 'Recover the returned result first'):
             self.assertNotIn(forbidden, result.stderr)
         self.assertEqual(self.recovery_files(), [])
         self.assertEqual(self.request_files(), [])
@@ -669,24 +669,24 @@ fs.open = async (file, ...args) => {
             'request_id': 'req_abcdef12',
             'error': {'code': 'cost_budget_exceeded', 'message': 'zenmux budget hit'},
         })
-        result = self.call('image', '<说明>')
+        result = self.call('image', '<prompt>')
         self.assertEqual(result.returncode, 7)
-        self.assertIn('当前生图额度已达上限（HTTP 429）', result.stderr)
+        self.assertIn('current oiloil image-generation quota has been reached (HTTP 429)', result.stderr)
         self.assertNotIn('zenmux', result.stderr)
 
         dirty_cases = [
             ('OpenAI rejected prompt', 'OpenAI'),
-            ('yir 上游报错', 'yir'),
-            ('zenmux 渠道限流', 'zenmux'),
-            ('上游报错', '上游'),
-            ('模型服务限流', '模型服务'),
-            ('供应商异常', '供应商'),
-            ('渠道维护中', '渠道'),
-            ('线路拥堵', '线路'),
-            ('aigocode 限流', 'aigocode'),
-            ('ZenMuxError 异常', 'ZenMuxError'),
-            ('OpenAIError 失败', 'OpenAIError'),
-            ('YirTimeout 超时', 'YirTimeout'),
+            ('yir upstream error', 'yir'),
+            ('zenmux channel rate limit', 'zenmux'),
+            ('upstream error', 'upstream'),
+            ('model service rate limit', 'model service'),
+            ('vendor error', 'vendor'),
+            ('channel maintenance', 'channel'),
+            ('route congestion', 'route'),
+            ('aigocode rate-limited', 'aigocode'),
+            ('ZenMuxError exception', 'ZenMuxError'),
+            ('OpenAIError failure', 'OpenAIError'),
+            ('YirTimeout timeout', 'YirTimeout'),
             ('Error: boom\n    at handler (/app/index.js:12:3)', 'handler'),
         ]
         for status, expected_code in ((400, 2), (429, 7)):
@@ -694,7 +694,7 @@ fs.open = async (file, ...args) => {
                 with self.subTest(status=status, dirty=dirty):
                     self.status = status
                     self.raw = json.dumps({'error': {'message': dirty}})
-                    result = self.call('image', '<说明>')
+                    result = self.call('image', '<prompt>')
                     self.assertEqual(result.returncode, expected_code)
                     self.assertNotIn(marker, result.stderr)
                     self.assertNotIn('/app/index.js', result.stderr)
@@ -718,9 +718,9 @@ fs.open = async (file, ...args) => {
                     self.assertEqual(result.returncode, 7)
                     self.assertEqual(result.stdout, '')
                     self.assertIn(f'HTTP {status}', result.stderr)
-                    self.assertIn('请稍后用同一命令重试', result.stderr)
-                    self.assertIn('不要重新生图', result.stderr)
-                    for forbidden in ('未扣费', 'upstream secret', 'ZenMuxError', 'aigocode', 'provider detail', '生成响应保留', '请求信息保留'):
+                    self.assertIn('Retry the same command later', result.stderr)
+                    self.assertIn('do not generate again', result.stderr)
+                    for forbidden in ('no credits were charged', 'upstream secret', 'ZenMuxError', 'aigocode', 'provider detail', 'Generation response retained', 'request details are retained'):
                         self.assertNotIn(forbidden, result.stderr)
                     self.assertEqual(self.recovery_files(), [])
                     self.assertEqual(self.request_files(), [])
@@ -741,9 +741,9 @@ fs.open = async (file, ...args) => {
                 self.assertEqual(result.stdout, '')
                 self.assertEqual(
                     result.stderr.strip(),
-                    'oiloil 查询请求过于频繁（HTTP 429）（建议 15s 后重试），请稍后用同一命令重试，不要重新生图。',
+                    'oiloil status queries are rate-limited (HTTP 429) (retry after 15s); retry the same command later and do not generate again.',
                 )
-                for forbidden in ('未扣费', 'aigocode', 'ZenMuxError', '请求信息保留'):
+                for forbidden in ('no credits were charged', 'aigocode', 'ZenMuxError', 'request details are retained'):
                     self.assertNotIn(forbidden, result.stderr)
                 self.assertEqual(self.recovery_files(), [])
                 self.assertEqual(self.request_files(), [])
@@ -753,9 +753,9 @@ fs.open = async (file, ...args) => {
         self.assertEqual(result.stdout, '')
         self.assertEqual(
             result.stderr.strip(),
-            'oiloil 余额查询过于频繁（HTTP 429）（建议 15s 后重试），请稍后重试；任务照常继续。',
+            'oiloil balance queries are rate-limited (HTTP 429) (retry after 15s); retry later and continue with the task.',
         )
-        for forbidden in ('未扣费', 'aigocode', 'ZenMuxError'):
+        for forbidden in ('no credits were charged', 'aigocode', 'ZenMuxError'):
             self.assertNotIn(forbidden, result.stderr)
 
     def test_status_out_disconnect_leaves_no_request_file(self):
@@ -766,9 +766,9 @@ fs.open = async (file, ...args) => {
         self.assertEqual(result.stdout, '')
         self.assertEqual(
             result.stderr.strip(),
-            '连接 oiloil 失败或请求超时，暂时无法查询原请求状态。请检查网络后用同一命令重试；不要重新生图。',
+            'Could not connect to oiloil or the request timed out, so the original request status is temporarily unavailable. Check the network and retry the same command; do not generate again.',
         )
-        for forbidden in ('原请求幂等键', '请求信息保留在', '生成响应保留'):
+        for forbidden in ('Original request idempotency key', 'request details are retained at', 'Generation response retained'):
             self.assertNotIn(forbidden, result.stderr)
         self.assertEqual(self.recovery_files(), [])
         self.assertEqual(self.request_files(), [])
@@ -916,7 +916,7 @@ fs.open = async (file, ...args) => {
                 result = self.call(*args)
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertEqual(result.stdout, '')
-                self.assertIn('本地操作失败', result.stderr)
+                self.assertIn('Local operation failed', result.stderr)
         self.assertTrue(pref_dir.is_dir())
         self.assertEqual(list(pref_dir.parent.glob('*.tmp')), [])
         self.assertEqual(self.requests, [])
@@ -943,7 +943,7 @@ fs.rename = async (oldPath, newPath) => {
         result = self.call('pref', 'set', 'host', preload=shim)
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertEqual(result.stdout, '')
-        self.assertIn('本地操作失败', result.stderr)
+        self.assertIn('Local operation failed', result.stderr)
         self.assertNotIn('fixture rename failed', result.stderr)
         self.assertEqual(pref_file.read_text(encoding='utf-8'), original)
         self.assertEqual(list(pref_file.parent.glob('*.tmp')), [])

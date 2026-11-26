@@ -101,7 +101,7 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
         result = subprocess.run([NODE, str(SCRIPT), "--help"], cwd=ROOT,
                                 capture_output=True, text=True, timeout=10, encoding='utf-8')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("用法", result.stdout)
+        self.assertIn("Usage", result.stdout)
 
     def test_timeout_scale_validation(self):
         plan = self.dry('--timeout-scale', '2')
@@ -109,7 +109,7 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
         for value in ('0', '-1', '0.5', 'NaN', 'Infinity', 'slow'):
             with self.subTest(value=value):
                 message = self.dry('--timeout-scale', value, ok=False)
-                self.assertIn('收到 ' + value, message)
+                self.assertIn('received ' + value, message)
                 self.assertIn('--timeout-scale 2', message)
 
     def test_missing_target(self):
@@ -123,8 +123,8 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
                 result = subprocess.run([NODE, str(SCRIPT), *args], cwd=ROOT,
                                         capture_output=True, text=True, timeout=10, encoding='utf-8')
                 self.assertEqual(result.returncode, 1)
-                self.assertIn("不认识的选项 --xxx", result.stderr)
-                self.assertIn("是不是想写", result.stderr)
+                self.assertIn("Unknown option --xxx", result.stderr)
+                self.assertIn("Did you mean", result.stderr)
                 self.assertEqual(result.stdout, "")
 
     def test_missing_option_value(self):
@@ -134,7 +134,7 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
                     result = subprocess.run([NODE, str(SCRIPT), option, *following], cwd=ROOT,
                                             capture_output=True, text=True, timeout=10, encoding='utf-8')
                     self.assertEqual(result.returncode, 1)
-                    self.assertEqual(result.stderr, f"shoot：{option} 需要一个值\n")
+                    self.assertEqual(result.stderr, f"shoot: {option} requires a value\n")
 
     def dry(self, *args, ok=True):
         result = subprocess.run([NODE, str(SCRIPT), "page.html", "--dry-run", *args],
@@ -154,7 +154,7 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
                 message = self.dry('--selector', '.card', flag, ok=False)
                 self.assertIn('--selector', message)
                 self.assertIn(flag, message)
-        self.assertIn('缺少选择器', self.dry('--selector', '   ', ok=False))
+        self.assertIn('Missing selector', self.dry('--selector', '   ', ok=False))
 
     def test_multiple_targets_dry_run(self):
         for args in [('a.html', 'b.html', 'c.html'), ('a.html,b.html,c.html',)]:
@@ -175,7 +175,7 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
                                         capture_output=True, text=True, timeout=10, encoding='utf-8')
                 self.assertEqual(result.returncode, 0 if ok else 1, result.stdout + result.stderr)
                 return json.loads(result.stdout) if ok else result.stderr
-            self.assertIn('找不到候选 HTML', plan(folder, ok=False))
+            self.assertIn('No candidate HTML files found', plan(folder, ok=False))
             for name in ('b.html', 'a.html', 'style-explorer.html'):
                 (folder / name).write_text('<div>Candidate</div>', encoding='utf-8')
             expected = [str(folder / name) for name in ('a.html', 'b.html')]
@@ -185,8 +185,8 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
             self.assertNotIn('targets', plan(folder))
             manifest = folder / 'manifest.json'
             manifest.write_text(json.dumps({'candidates': [
-                {'kind': 'html', 'source': 'b.html', 'id': 'beta', 'name': '方向乙'},
-                {'source': 'a.html', 'id': 'alpha', 'name': '方向甲'},
+                {'kind': 'html', 'source': 'b.html', 'id': 'beta', 'name': 'Direction B'},
+                {'source': 'a.html', 'id': 'alpha', 'name': 'Direction A'},
                 {'kind': 'image', 'source': 'sample.png'},
                 {'kind': 'html', 'source': 'https://example.test/page.html'},
             ]}), encoding='utf-8')
@@ -195,7 +195,7 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
                 self.assertEqual(parsed['target'], expected[1])
                 self.assertEqual(parsed['targets'], list(reversed(expected)))
             manifest.write_text('{bad json', encoding='utf-8')
-            self.assertIn('无法读取 manifest', plan(folder, ok=False))
+            self.assertIn('Could not read manifest', plan(folder, ok=False))
 
     def test_dry_run_corpus_regressions(self):
         # Twenty corpus patterns; project-specific classes, labels and text are neutralized.
@@ -212,8 +212,8 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
             ('drag "[data-tile=\\"1\\"] .tile-paper" 240 0', "drag", '[data-tile="1"] .tile-paper'),
             ('drag [data-id="sample"] 214 -350', "drag", '[data-id="sample"]'),
             ('drag ".sample-line:nth-child(2)" 45 0', "drag", '.sample-line:nth-child(2)'),
-            ('type #message-input 示例内容', "type", '#message-input'),
-            ('type [aria-label="Message box"] 你好', "type", '[aria-label="Message box"]'),
+            ('type #message-input sample content', "type", '#message-input'),
+            ('type [aria-label="Message box"] Hello', "type", '[aria-label="Message box"]'),
             ('type "#search" Sample', "type", '#search'),
             ('click text=More', "click", 'More'),
             ('click button:has-text("Undo")', "click", 'Undo'),
@@ -262,7 +262,7 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
                 self.assertEqual(step['selector']['kind'], kind)
                 self.assertEqual(step['selector']['value'], value)
                 self.assertEqual(step['params'], {'text': text})
-        self.assertIn('例如 fill #field "hello world"', self.dry('--steps', 'fill #field', ok=False))
+        self.assertIn('Example: fill #field "hello world"', self.dry('--steps', 'fill #field', ok=False))
 
     def test_dry_run_does_not_launch_or_write_and_shares_errors(self):
         with tempfile.TemporaryDirectory(prefix="oil-shoot-dry-") as folder:
@@ -287,27 +287,27 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
         self.assertEqual(parsed["sizes"], [{"w": 1440, "h": 900}, {"w": 390, "h": 844}, {"w": 800, "h": 600}])
         self.assertEqual(parsed["zooms"], [1, 2])
         self.assertEqual(self.dry("--size", "mobile")["sizes"], [{"w": 390, "h": 844}])
-        self.assertTrue(any("尺寸 已去重" in n for n in parsed["notices"]))
+        self.assertTrue(any("sizes deduplicated" in n for n in parsed["notices"]))
         self.assertEqual(self.dry()["sizes"], [{"w": 390, "h": 844}])
         self.assertEqual(self.dry("--thumb")["options"]["wait"], "150")
-        self.assertIn("--thumb 只用于快速缩略图", self.dry("--thumb", "--full", ok=False))
+        self.assertIn("--thumb is for quick thumbnails", self.dry("--thumb", "--full", ok=False))
         for flag in ("--full", "--thumb", "--mask", "--sheet", "--record", "--motion", "--entry", "--evidence"):
             with self.subTest(flag=flag):
                 error = self.dry(flag, "extra", ok=False)
-                self.assertIn("page.html 和 extra", error)
-                self.assertIn(flag + " 不带参数", error)
+                self.assertIn("page.html and extra", error)
+                self.assertIn(flag + " takes no value", error)
         for args, expected in [
             (("--zoon", "2"), "--zoom"),
-            (("--motion", ".respond"), '--motion 不带参数'),
-            (("--full", "extra"), "page.html 和 extra"),
-            (("--record=true",), "不带参数"), (("--zoom=0",), "--zoom 1,2"),
+            (("--motion", ".respond"), '--motion takes no value'),
+            (("--full", "extra"), "page.html and extra"),
+            (("--record=true",), "takes no value"), (("--zoom=0",), "--zoom 1,2"),
             (("--size=0x900",), "--size desktop"), (("--wait=abc",), "--wait 1000"),
-            (("--steps", "clik .open"), "是不是想写 click"),
+            (("--steps", "clik .open"), "Did you mean click"),
             (("--steps", "drag .a 1 nope"), "drag .tiles .paper 240 0"),
             (("--steps", "wait nope"), "wait 450ms"),
-            (("--steps", "click [aria-label=\"x]"), "没有配对"),
+            (("--steps", "click [aria-label=\"x]"), "Unmatched"),
             (("--steps", "key Invalid+A"), "ControlOrMeta+A"),
-            (("--steps", "same: click .a", "--steps", "same: click .b"), "名字重复"),
+            (("--steps", "same: click .a", "--steps", "same: click .b"), "Duplicate action-group names"),
         ]:
             with self.subTest(args=args):
                 error = self.dry(*args, ok=False)
@@ -329,9 +329,9 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
         self.assertEqual(compact, spaced)
         self.assertEqual([step['params']['ms'] for step in compact['groups'][0]['steps']], [450, 500, 450])
         for arg in ['--out123', '--size390x844', '--states123', '--full1000', '--steps450']:
-            self.assertIn('不认识的选项', self.dry(arg, ok=False))
+            self.assertIn('Unknown option', self.dry(arg, ok=False))
         for arg in ['--hold1000ms', '--wait450ms', '--zoom0', '--timeout-scale0.5']:
-            self.assertIn('收到', self.dry(arg, ok=False))
+            self.assertIn('received', self.dry(arg, ok=False))
 
     def test_stitch_and_sequence_options_validate_without_launching(self):
         with tempfile.TemporaryDirectory(prefix='oil-shoot-stitch-cli-') as temp:
@@ -346,22 +346,22 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
                 self.assertFalse(output.exists())
                 return json.loads(result.stdout) if ok else result.stderr
 
-            plan = run('--stitch', str(image), '--label', '修改前', '--stitch=' + str(image),
-                       '--label=修改后', '--columns2', ok=True)
+            plan = run('--stitch', str(image), '--label', 'Before', '--stitch=' + str(image),
+                       '--label=After', '--columns2', ok=True)
             self.assertNotIn('target', plan)
-            self.assertEqual(plan['stitch'], [{'path': str(image), 'label': '修改前'}, {'path': str(image), 'label': '修改后'}])
+            self.assertEqual(plan['stitch'], [{'path': str(image), 'label': 'Before'}, {'path': str(image), 'label': 'After'}])
             self.assertEqual(plan['options']['columns'], '2')
             for args, hint in [
                 (['--stitch'], '--stitch before.png'),
-                (['--label', '修改前'], '--stitch before.png --label "修改前"'),
-                (['--stitch', str(image), '--label', '前', '--label', '后'], '--label'),
-                (['--stitch', str(Path(temp) / 'missing.png')], '第 1 张图片'),
-                (['--stitch', temp], '不是文件'),
-                (['page.html', '--stitch', str(image)], '拼图不需要页面'),
-                (['--stitch', str(image), str(image), str(image)], '每张图片前都要写 --stitch'),
-                (['--stitch', str(image), '--record'], '拼图不需要页面'),
-                (['--stitch', str(image), '--frames', '8'], '拼图不需要页面'),
-                (['--frames', '8'], '缺少页面'),
+                (['--label', 'Before'], '--stitch before.png --label "Before"'),
+                (['--stitch', str(image), '--label', 'Before', '--label', 'After'], '--label'),
+                (['--stitch', str(Path(temp) / 'missing.png')], 'Stitch image 1'),
+                (['--stitch', temp], 'not a file'),
+                (['page.html', '--stitch', str(image)], 'Stitching does not use page'),
+                (['--stitch', str(image), str(image), str(image)], 'add --stitch before each image'),
+                (['--stitch', str(image), '--record'], 'Stitching does not use page'),
+                (['--stitch', str(image), '--frames', '8'], 'Stitching does not use page'),
+                (['--frames', '8'], 'Missing page'),
                 (['page.html', '--record', '--frames'], '--record --frames 8'),
                 (['page.html', '--columns', '2'], '--record --frames 8 --columns 4'),
                 (['--stitch', str(image), '--columns', '0'], '--columns 2'),
@@ -370,10 +370,10 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
                 with self.subTest(args=args):
                     message = run(*args)
                     self.assertIn(hint, message)
-                    self.assertIn('收到', message)
-                    self.assertIn('例如', message)
+                    self.assertIn('received', message)
+                    self.assertIn('Example:', message)
             for value in ['0', '1', '-1', '2.5', 'NaN', '121', '99999999999999999']:
-                self.assertIn('收到 ' + value, run('page.html', '--record', '--frames', value))
+                self.assertIn('received ' + value, run('page.html', '--record', '--frames', value))
             plan = run('page.html', '--record', '--frames8', '--columns4', ok=True)
             self.assertEqual(plan['options']['frames'], '8')
             self.assertEqual(plan['options']['columns'], '4')
@@ -394,8 +394,8 @@ process.stdout.write(eval(writer+'; screencastList(frames,finished)'));'''
                                         capture_output=True, text=True, timeout=10, encoding='utf-8')
                 self.assertEqual(result.returncode, 0 if ok else 1, result.stdout + result.stderr)
                 if not ok:
-                    self.assertIn('收到', result.stderr)
-                    self.assertIn('例如', result.stderr)
+                    self.assertIn('received', result.stderr)
+                    self.assertIn('Example:', result.stderr)
                     self.assertIn('node scripts/shoot.mjs --stitch', result.stderr)
                 return json.loads(result.stdout) if ok else result.stderr
 
@@ -460,7 +460,7 @@ class ShootBrowserTests(unittest.TestCase):
 body { margin: 0; padding: 24px; background: #fde68a; font: 20px sans-serif; }
 body[data-state="b"] { background: #bfdbfe; }
 button { padding: 16px; }
-</style></head><body><h1 id="state"></h1><button id="go">切换</button>
+</style></head><body><h1 id="state"></h1><button id="go">Switch</button>
 <script>
 const state = new URLSearchParams(location.search).get('state') || 'a';
 function show(value) {
@@ -557,7 +557,7 @@ if(scrollY<1)console.error('selector-did-not-scroll');return [];}})</script>''',
     def test_selector_missing_hidden_and_zero_size_fail(self):
         self.page.write_text('<!doctype html><div hidden id="hidden">Hidden</div>'
                              '<div id="zero" style="width:0;height:0"></div>', encoding='utf-8')
-        for selector, diagnostic in [('.missing', '找不到元素'), ('#hidden', '不可见'), ('#zero', '尺寸为 0')]:
+        for selector, diagnostic in [('.missing', 'element not found'), ('#hidden', 'Hidden'), ('#zero', 'Zero size')]:
             with self.subTest(selector=selector):
                 result = self.run_failure(self.folder / 'bad-crop', '--selector', selector)
                 self.assertIn('--selector', result.stderr)
@@ -573,7 +573,7 @@ if(scrollY<1)console.error('selector-did-not-scroll');return [];}})</script>''',
             page = self.folder / name / (name + '.html')
             page.parent.mkdir()
             page.write_text(f'''<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><style>body{{margin:0;background:{color}}}</style><div>候选 {name}</div>
+<link rel="icon" href="data:,"><style>body{{margin:0;background:{color}}}</style><div>Candidate {name}</div>
 <script>
 const count=Number(localStorage.getItem('count') || 0);
 if(count!=={index}) console.error('browser-or-server-restarted');
@@ -619,15 +619,15 @@ fetch('../shared.txt').then(r=>r.text()).then(t=>{{if(t!=='shared')console.error
         self.assertFalse((output / 'sheet.png').exists())
         manifest = folder / 'manifest.json'
         manifest.write_text(json.dumps({'candidates': [
-            {'kind': 'html', 'source': 'a.html', 'id': 'sheet', 'name': '方向甲'},
-            {'kind': 'html', 'source': 'b.html', 'id': 'sheet', 'name': '方向乙'},
+            {'kind': 'html', 'source': 'a.html', 'id': 'sheet', 'name': 'Direction A'},
+            {'kind': 'html', 'source': 'b.html', 'id': 'sheet', 'name': 'Direction B'},
         ]}), encoding='utf-8')
         for i, target in enumerate((folder, manifest)):
             output = self.folder / f'manifest-{i}'
             self.shoot_targets(output, [target], '--thumb', '--selector', '#go')
             self.assert_artifacts(output, ('sheet-2.png', 'sheet-3.png', 'sheet.png'))
             report = json.loads((output / 'report.json').read_text(encoding='utf-8'))
-            self.assertEqual([tile['label'] for tile in report[-1]['items']], ['方向甲', '方向乙'])
+            self.assertEqual([tile['label'] for tile in report[-1]['items']], ['Direction A', 'Direction B'])
         self.assert_no_browser_leftovers()
 
     def test_states_masks_and_sheets(self):
@@ -645,15 +645,15 @@ fetch('../shared.txt').then(r=>r.text()).then(t=>{{if(t!=='shared')console.error
         self.assertNotEqual((output / "a.png").read_bytes(), (output / "a-masked.png").read_bytes())
         self.assertEqual(list(self.profile_root.glob("oil-shoot-*")), [], "Temporary browser profiles leaked")
 
-    def test_stitch_local_images_without_page_preserves_order_ratio_and_chinese_labels(self):
+    def test_stitch_local_images_without_page_preserves_order_and_ratio(self):
         import struct
-        first, second, third = self.folder / "前 'one.png", self.folder / 'after.png', self.folder / 'square.png'
+        first, second, third = self.folder / "before 'one.png", self.folder / 'after.png', self.folder / 'square.png'
         write_solid_png(first, 120, 60, (255, 0, 0))
         write_solid_png(second, 60, 120, (0, 0, 255))
         write_solid_png(third, 90, 90, (0, 255, 0))
         output = self.folder / 'stitch'
-        result = subprocess.run([NODE, str(SCRIPT), '--stitch', str(first), '--label', '修改前',
-                                 '--stitch', str(second), '--label', '修改后', '--stitch', str(third),
+        result = subprocess.run([NODE, str(SCRIPT), '--stitch', str(first), '--label', 'Before',
+                                 '--stitch', str(second), '--label', 'After', '--stitch', str(third),
                                  '--columns', '2', '--out', str(output)], cwd=ROOT, env=self.env,
                                 capture_output=True, text=True, timeout=30, encoding='utf-8')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -661,7 +661,7 @@ fetch('../shared.txt').then(r=>r.text()).then(t=>{{if(t!=='shared')console.error
         self.assertEqual(report['file'], 'stitch.png')
         self.assertEqual(report['columns'], 2)
         self.assertEqual(report['issues'], [])
-        self.assertEqual([item['label'] for item in report['items']], ['修改前', '修改后', ''])
+        self.assertEqual([item['label'] for item in report['items']], ['Before', 'After', ''])
         self.assertEqual([(item['width'], item['height']) for item in report['items']], [(120, 60), (60, 120), (90, 90)])
         self.assertEqual(struct.unpack('>II', (output / 'stitch.png').read_bytes()[16:24]), (report['width'], report['height']))
         self.assertEqual({p.name for p in output.iterdir()}, {'stitch.png', 'report.json'})
@@ -709,14 +709,14 @@ fetch('../shared.txt').then(r=>r.text()).then(t=>{{if(t!=='shared')console.error
                     for item in report['items']:
                         self.assertEqual(self.frame_pixel(output / 'stitch.png', item['x'] + boundary - 2, item['y'] + 10), (255, 0, 0))
                         self.assertEqual(self.frame_pixel(output / 'stitch.png', item['x'] + boundary + 2, item['y'] + 10), (0, 255, 0))
-        for options, hint in [(['--crop', '0,0,1200,300'], '裁切超出图片'),
-                              (['--match-width', '2000'], '共有元素宽超出原图宽')]:
+        for options, hint in [(['--crop', '0,0,1200,300'], 'Crop exceeds stitch image'),
+                              (['--match-width', '2000'], 'Shared element width exceeds the original width')]:
             output = self.folder / 'invalid'
             result = subprocess.run([NODE, str(SCRIPT), '--stitch', str(first), *options, '--out', str(output)],
                                     cwd=ROOT, env=self.env, capture_output=True, text=True, timeout=30, encoding='utf-8')
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
             self.assertIn(hint, result.stderr)
-            self.assertIn('例如 node scripts/shoot.mjs', result.stderr)
+            self.assertIn('Example: node scripts/shoot.mjs', result.stderr)
             self.assertFalse((output / 'stitch.png').exists())
         self.assert_no_browser_leftovers()
 
@@ -724,7 +724,7 @@ fetch('../shared.txt').then(r=>r.text()).then(t=>{{if(t!=='shared')console.error
         image = self.folder / 'sample.svg'
         image.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500"><rect width="1000" height="500" fill="red"/></svg>', encoding='utf-8')
         output = self.folder / 'wrapped'
-        result = subprocess.run([NODE, str(SCRIPT), '--stitch', str(image), '--label', '中文标注' * 30,
+        result = subprocess.run([NODE, str(SCRIPT), '--stitch', str(image), '--label', 'English annotation' * 30,
                                  '--columns', '5', '--out', str(output)], cwd=ROOT, env=self.env,
                                 capture_output=True, text=True, timeout=30, encoding='utf-8')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -746,8 +746,8 @@ fetch('../shared.txt').then(r=>r.text()).then(t=>{{if(t!=='shared')console.error
                                  '--out', str(self.folder / 'corrupt')], cwd=ROOT, env=self.env,
                                 capture_output=True, text=True, timeout=30, encoding='utf-8')
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn('第 2 张图片无法解码，收到 ' + str(corrupt), result.stderr)
-        self.assertIn('例如 --stitch before.png', result.stderr)
+        self.assertIn('Could not decode stitch image 2: ' + str(corrupt), result.stderr)
+        self.assertIn('Example: --stitch before.png', result.stderr)
         self.assert_no_browser_leftovers()
 
     def test_mark_draws_numbered_boxes_without_touching_plain_shot(self):
@@ -823,7 +823,7 @@ console.error('ADDRESS_OK:'+q.get('state'));
         self.assertEqual([r['file'] for r in report],
                          ['index-idle.png', 'index-done.png', 'relative %-idle.png', 'relative %-done.png'])
         for entry, state in zip(report, ['idle', 'done', 'idle', 'done']):
-            self.assertEqual(entry['issues'], ['控制台错误：ADDRESS_OK:' + state])
+            self.assertEqual(entry['issues'], ['Console error: ADDRESS_OK:' + state])
             self.assertEqual(entry['lint'], [])
         self.assert_artifacts(output, [r['file'] for r in report])
 
@@ -838,14 +838,14 @@ console.error(location.search+location.hash);
                            '--no-sheet', cwd=self.folder)
         report = json.loads((output / 'report.json').read_text(encoding='utf-8'))
         self.assertEqual([r['file'] for r in report], ['sample.png', 'sample-2.png'])
-        self.assertEqual([r['issues'] for r in report], [['控制台错误：' + value] for value in (suffix, relative_suffix)])
+        self.assertEqual([r['issues'] for r in report], [['Console error: ' + value] for value in (suffix, relative_suffix)])
         manifest = self.folder / 'manifest.json'
         manifest.write_text(json.dumps({'candidates': [{'source': 'sample.html' + suffix}]}), encoding='utf-8')
         output = self.folder / 'manifest-address'
         self.shoot_targets(output, [manifest])
         entry = json.loads((output / 'report.json').read_text(encoding='utf-8'))[0]
         self.assertEqual(entry['file'], 'sample.png')
-        self.assertEqual(entry['issues'], ['控制台错误：' + suffix])
+        self.assertEqual(entry['issues'], ['Console error: ' + suffix])
 
     def test_local_query_hash_do_not_bypass_explicit_root(self):
         root = self.folder / 'allowed'
@@ -859,8 +859,8 @@ console.error(location.search+location.hash);
                                              '--out', str(self.folder / 'denied')], cwd=self.folder, env=self.env,
                                             capture_output=True, text=True, timeout=20, encoding='utf-8')
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn('本地目标不在 --root 内', result.stderr)
-                    self.assertNotIn('找不到文件', result.stderr)
+                    self.assertIn('Local target is outside --root', result.stderr)
+                    self.assertNotIn('File not found', result.stderr)
         self.assert_no_browser_leftovers()
 
     def test_preview_denies_sibling_paths_and_escaping_symlinks(self):
@@ -1011,7 +1011,7 @@ syncBuiltinESMExports();''', encoding='utf-8')
                 report = json.loads((output / 'report.json').read_text(encoding='utf-8'))
                 sequences = [entry['sequence'] for entry in report if 'sequence' in entry]
                 self.assertEqual(len(sequences), 2 if extra else 1)
-                self.assertIn('未编码视频', result.stdout)
+                self.assertIn('no video encoded', result.stdout)
                 self.assertEqual(list(output.glob('*.mp4')), [])
                 self.assertEqual(list(output.glob('frames*')), [])
                 for sequence in sequences:
@@ -1178,8 +1178,8 @@ new IntersectionObserver(e=>e.forEach(x=>x.isIntersecting&&x.target.classList.ad
         output = self.folder / "still"
         self.shoot(output, "--motion", "--size", "1280x800")
         issues = "\n".join(json.loads((output / "report.json").read_text(encoding="utf-8"))[0]["issues"])
-        self.assertIn("首次进入：没有检测到动画", issues)
-        self.assertIn("滚动：没有检测到", issues)
+        self.assertIn("Initial entrance: no animation detected", issues)
+        self.assertIn("Scroll: no", issues)
 
     def test_motion_skips_scroll_check_on_single_screen(self):
         self.page.write_text('''<!doctype html><html><head><link rel="icon" href="data:,"><style>
@@ -1191,7 +1191,7 @@ h1{animation:rise .5s ease-out both}</style></head><body><h1>Game</h1></body></h
         probe = json.loads((output / "report.json").read_text(encoding="utf-8"))[0]
         self.assertEqual(probe["issues"], [])
         self.assertFalse(probe["motion"]["scroll"]["scrollable"])
-        self.assertIn("页面不滚动", result.stdout)
+        self.assertIn("Page does not scroll", result.stdout)
 
     def test_record_entry_captures_first_appearance(self):
         self.page.write_text('''<!doctype html><html><head><link rel="icon" href="data:,"><style>
@@ -1199,7 +1199,7 @@ body{margin:0;background:#fde68a}
 @keyframes rise{from{opacity:0;transform:translateY(160px)}to{opacity:1;transform:none}}
 h1{margin:40px;height:300px;background:#1e3a8a;animation:rise .3s ease-out both}</style></head>
 <body><h1></h1></body></html>''', encoding="utf-8")
-        # 出场 0.3 秒就结束：默认录屏开录时已经播完，只有 --entry 能录到它
+        # Entrance ends after 0.3 seconds: default recording starts after it has finished; only --entry can capture it
         late = self.folder / "late"
         self.shoot(late, "--record", "--hold", "300")
         self.assertEqual((late / "motion-start.jpg").read_bytes(), (late / "motion-end.jpg").read_bytes())
@@ -1209,8 +1209,8 @@ h1{margin:40px;height:300px;background:#1e3a8a;animation:rise .3s ease-out both}
         self.assertNotEqual((output / "motion-start.jpg").read_bytes(), (output / "motion-end.jpg").read_bytes())
 
     def test_missing_favicon_is_not_reported_as_a_page_problem(self):
-        self.page.write_text('<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>小样</title></head>'
-                             '<body><h1 style="font-size:32px">没有图标的小样</h1></body></html>', encoding="utf-8")
+        self.page.write_text('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Prototype</title></head>'
+                             '<body><h1 style="font-size:32px">Prototype without an icon</h1></body></html>', encoding="utf-8")
         output = self.folder / "no-favicon"
         self.shoot(output, "--size", "1280x900")
         report = json.loads((output / "report.json").read_text(encoding="utf-8"))
@@ -1218,7 +1218,7 @@ h1{margin:40px;height:300px;background:#1e3a8a;animation:rise .3s ease-out both}
 
     def test_reports_page_problems(self):
         self.page.write_text(self.page.read_text(encoding="utf-8").replace("</body>", '''
-<div style="width:2000px">溢出</div><img src="missing.png">
+<div style="width:2000px">Overflow</div><img src="missing.png">
 <script>console.error('shoot-test-error'); throw new Error('shoot-test-exception');</script>
 </body>'''), encoding="utf-8")
         for args in ((), ("--record", "--hold", "300")):
@@ -1227,12 +1227,12 @@ h1{margin:40px;height:300px;background:#1e3a8a;animation:rise .3s ease-out both}
                 self.shoot(output, "--size", "1280x900", *args)
                 report = json.loads((output / "report.json").read_text(encoding="utf-8"))
                 issues = "\n".join(report[0]["issues"])
-                for expected in ("shoot-test-error", "shoot-test-exception", "横向溢出", "图片没加载出来"):
+                for expected in ("shoot-test-error", "shoot-test-exception", "Horizontal overflow", "Image failed to load"):
                     self.assertIn(expected, issues)
 
 
     def test_lint_flags_default_patterns(self):
-        self.page.write_text('''<!doctype html><html lang="zh"><head><meta charset="utf-8"><link rel="icon" href="data:,"><style>
+        self.page.write_text('''<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><style>
 body{margin:0;padding:40px;font:16px/1.7 sans-serif;color:#222;background:#fff}
 .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:0}
 h1{font-size:48px;margin:0 0 24px;background:linear-gradient(90deg,#7c3aed,#06b6d4);background-clip:text;-webkit-background-clip:text;color:transparent}
@@ -1240,14 +1240,14 @@ h1{font-size:48px;margin:0 0 24px;background:linear-gradient(90deg,#7c3aed,#06b6
 .card{border:1px solid #ddd;border-radius:16px;padding:24px;margin:16px 0}
 .quote{border-left:4px solid #e11d48;padding:12px 16px}.low{color:#c8c8c8}
 .dense{font-size:10px;line-height:1.2;width:600px}.ghost{opacity:0}
-</style></head><body><p class="eyebrow">Smart Ledger</p><h1>让记账更简单</h1>
-<p class="num">01 / 账户</p><h2>所有账户一目了然</h2>
-<div class="card">外层<div class="card">里层卡片里有一些文字</div></div>
-<div class="quote">好的工具让人忘记它的存在。</div><p class="low">很淡的说明文字，颜色几乎看不见。</p>
-<p class="dense">这是一段很长的正文，用了很小的字号和很紧的行高，一行特别长，读的时候眼睛要跑很远才能换行，这是一段很长的正文，用了很小的字号和很紧的行高，一行特别长，读的时候眼睛要跑很远才能换行。</p>
-<ul><li><span>🚀</span> 快</li><li><span>💰</span> 省</li></ul><div><span>WORKSPACE OVERVIEW</span> <span>CONTENT OBJECT</span></div>
-<p class="ghost">这一段一直停在透明状态</p>
-<p>这一页的中文足够多，用来判断这是中文界面。这一页的中文足够多，用来判断这是中文界面。这一页的中文足够多，用来判断这是中文界面。</p>
+</style></head><body><p class="eyebrow">Smart Ledger</p><h1>Simpler bookkeeping</h1>
+<p class="num">01 / Accounts</p><h2>All accounts at a glance</h2>
+<div class="card">Outer card<div class="card">Inner card with some text</div></div>
+<div class="quote">A good tool makes you forget it is there.</div><p class="low">Faint helper text with barely visible color.</p>
+<p class="dense">This is a long paragraph set in tiny type and tight leading. Each line is unusually long, forcing the reader to travel far before wrapping. This is a long paragraph set in tiny type and tight leading. Each line is unusually long, forcing the reader to travel far before wrapping.</p>
+<ul><li><span>🚀</span> Fast</li><li><span>💰</span> Efficient</li></ul><div><span>WORKSPACE OVERVIEW</span> <span>CONTENT OBJECT</span></div>
+<p class="ghost">This paragraph remains transparent</p>
+<p>This page contains enough English copy to classify it as an English interface. This page contains enough English copy to classify it as an English interface. This page contains enough English copy to classify it as an English interface.</p>
 </body></html>''', encoding="utf-8")
         output = self.folder / "lint"
         result = self.shoot(output, "--size", "1440x900")
@@ -1259,7 +1259,7 @@ h1{font-size:48px;margin:0 0 24px;background:linear-gradient(90deg,#7c3aed,#06b6
         for removed in ("eyebrow", "numbered", "gradientText", "sideStripe", "emojiIcon",
                         "englishLabel", "grayOnColor", "longMeasure", "headingSpacing", "sourceSplit"):
             self.assertNotIn(removed, rules)
-        self.assertIn("可读性与渲染提示", result.stdout)
+        self.assertIn("readability/rendering hints", result.stdout)
 
     def test_lint_spares_interaction_boundaries_attachments_and_empty_slots(self):
         self.page.write_text('''<!doctype html><link rel="icon" href="data:,"><style>
@@ -1267,13 +1267,13 @@ body{margin:0}.outer{border-radius:12px;background:#eee;padding:12px;width:340px
 .box{border:1px solid #777;border-radius:8px;padding:8px;width:260px;min-height:56px;background:white}
 .popup{position:absolute;top:0;left:420px}.fixed{position:fixed;top:90px;left:420px}
 </style><form class="outer"><textarea></textarea>
-<div class="box"><strong>draft.svg</strong><small>SVG · 1 KB</small><button>移除</button></div>
-<div class="box"><strong>draft.svg</strong><small>正在读取</small><button>重试</button></div>
-<div class="box popup">候选 <div class="box">选项</div></div>
-<div class="box fixed">候选</div></form>
-<div class="outer"><div class="box" role="listbox">候选</div><div class="box" role="menu">菜单</div>
-<div class="box" role="dialog">对话</div><div class="box" role="tooltip">说明</div>
-<div class="box" popover="manual" id="popover">弹层</div><div class="box"></div></div>
+<div class="box"><strong>draft.svg</strong><small>SVG · 1 KB</small><button>Remove</button></div>
+<div class="box"><strong>draft.svg</strong><small>Loading</small><button>Retry</button></div>
+<div class="box popup">Candidate <div class="box">Option</div></div>
+<div class="box fixed">Candidate</div></form>
+<div class="outer"><div class="box" role="listbox">Candidate</div><div class="box" role="menu">Menu</div>
+<div class="box" role="dialog">Dialog</div><div class="box" role="tooltip">Description</div>
+<div class="box" popover="manual" id="popover">Popover</div><div class="box"></div></div>
 <script>popover.showPopover()</script>''', encoding='utf-8')
         output = self.folder / 'semantic-cards'
         self.shoot(output, '--size', 'desktop')
@@ -1284,8 +1284,8 @@ body{margin:0}.outer{border-radius:12px;background:#eee;padding:12px;width:340px
         self.page.write_text('''<!doctype html><link rel="icon" href="data:,"><style>
 .outer{border-radius:12px;background:#eee;padding:12px;width:340px}
 .box{border:1px solid #777;border-radius:8px;padding:8px;width:260px;min-height:56px}
-</style><div class="outer" style="position:relative;height:100px"><div class="box" style="position:absolute;left:12px;top:12px">真正的内容卡片</div></div>
-<form class="outer"><textarea></textarea><div class="box"><h3>另一个内容面板</h3><p>说明</p><button>操作</button></div></form>''', encoding='utf-8')
+</style><div class="outer" style="position:relative;height:100px"><div class="box" style="position:absolute;left:12px;top:12px">Actual content card</div></div>
+<form class="outer"><textarea></textarea><div class="box"><h3>Another content panel</h3><p>Description</p><button>Action</button></div></form>''', encoding='utf-8')
         output = self.folder / 'real-cards'
         self.shoot(output, '--size', 'desktop')
         hints = json.loads((output / 'report.json').read_text(encoding='utf-8'))[0]['lint']
@@ -1308,7 +1308,7 @@ body::before{content:"";position:absolute;left:0;top:0;width:12px;height:12px;ba
 <p class="soft">Secondary text at about 3.5 to 1 contrast is spared by the 3.0 floor.</p>
 <p class="low">Body text at about 2.3 to 1 contrast still fails the 3.0 floor.</p>
 <p class="faint">Body text at 1.16 to 1 on a plain white background must also be reported.</p>
-<p class="faint-tiny">这是一段在白底上几乎看不见而且字号过小、行高过紧的多行中文正文，用来验证极低对比度不会跳过排版检查。</p>
+<p class="faint-tiny">This is a multi-line English paragraph that is nearly invisible on white, with tiny type and tight leading, verifying that extremely low contrast does not skip typography checks.</p>
 <div class="seg"><span class="seg-pill"></span><span class="seg-label">Active Tab</span></div>
 <div class="pseudo-seg">Pseudo Pill Tab</div>
 </body></html>''', encoding="utf-8")
@@ -1414,7 +1414,7 @@ body{margin:0;padding:24px;background:white;color:#111;font:16px/1.6 sans-serif}
 <span class="tiny" style="opacity:0">AB</span><span class="tiny" aria-hidden="true">Hidden</span>
 ''', '.tiny{font-size:10px;line-height:1;color:#111}')
         self.assertEqual(set(hints), {'smallText'})
-        self.assertEqual(hints['smallText']['label'], '文字小于 11px')
+        self.assertEqual(hints['smallText']['label'], 'Text is smaller than 11px')
         self.assertEqual(hints['smallText']['count'], 9)
         self.assertEqual(len(hints['smallText']['examples']), 3)
         for example, expected in zip(hints['smallText']['examples'], ['a#nav', 'label#label', 'button#button']):
@@ -1479,7 +1479,7 @@ body{min-height:2000px}.frame{position:absolute;left:24px;width:400px;height:40p
         self.assertIn('#inside', hints['contrastLow']['examples'][0])
 
     def test_lint_tight_leading_only_counts_long_multiline_body(self):
-        zh = '测' * 30
+        sample = 'a' * 30
         en = 'word ' * 11 + 'words'  # Exactly 60 characters.
         self.assertEqual(len(en), 60)
         markup = f'''<p id="zh" class="dense">{zh}</p><p id="en" class="dense">{en}</p>
@@ -1600,8 +1600,8 @@ table{border-collapse:collapse}td{border:1px solid #999;padding:8px;width:140px;
         self.assertEqual(set(hints), {'boxedGroups'})
         self.assertEqual(hints['boxedGroups']['count'], 2)
         notes = ' '.join(hints['boxedGroups']['examples'])
-        self.assertIn('首屏 4 块各自加框', notes)
-        self.assertIn('框里又有 3 个加框的块', notes)
+        self.assertIn('4 independently framed blocks on the first screen', notes)
+        self.assertIn('3 framed blocks nested inside another frame', notes)
         # Grouped by spacing and tint, fields inside one card, a bordered table and a floating panel are spared.
         hints = self.lint_fixture("""
 <section class="plain">Saved so far</section><section class="plain">This week</section><section class="plain">Recent</section>
@@ -1619,17 +1619,17 @@ table{border-collapse:collapse}td{border:1px solid #999;padding:8px;width:140px;
             return result.stdout, json.loads((output / 'report.json').read_text(encoding='utf-8'))[0]
         shell = 'html,body{height:100%;margin:0;overflow:hidden}.pane{height:100vh;overflow:auto}.tall{height:2400px}'
         stdout, entry = run('<div class="pane"><div class="tall">Inner scroller</div></div>', shell, '--full')
-        self.assertIn('页面本身不滚动', stdout)
-        self.assertIn('页面本身不滚动', entry['note'])
+        self.assertIn('page itself does not scroll', stdout)
+        self.assertIn('page itself does not scroll', entry['note'])
         stdout, entry = run('<div class="pane"><div class="tall">Inner scroller</div></div>', shell)
-        self.assertNotIn('--full：', stdout)
+        self.assertNotIn('--full:', stdout)
         self.assertNotIn('note', entry)
         fixed = 'body{margin:0}aside{position:fixed;left:0;top:0;width:220px;height:100vh;background:#eee}main{margin-left:220px;height:2400px}'
         stdout, entry = run('<aside>Sidebar</aside><main>Long page</main>', fixed, '--full')
-        self.assertIn('固定侧栏或外壳', stdout)
+        self.assertIn('fixed sidebar or shell', stdout)
         stdout, entry = run('<header style="position:sticky;top:0;height:56px;background:#eee">Bar</header><main style="height:2400px">Long page</main>',
                             'body{margin:0}', '--full')
-        self.assertNotIn('--full：', stdout)
+        self.assertNotIn('--full:', stdout)
         self.assertNotIn('note', entry)
 
     def test_horizontal_overflow_is_only_an_issue_with_three_visible_examples(self):
@@ -1642,10 +1642,10 @@ table{border-collapse:collapse}td{border:1px solid #999;padding:8px;width:140px;
         entry = json.loads((self.folder / 'lint-fixture/report.json').read_text(encoding='utf-8'))[0]
         self.assertEqual(len(entry['issues']), 1)
         issue = entry['issues'][0]
-        self.assertRegex(issue, r'^横向溢出：页面宽 \d+px，视口 1000px')
-        self.assertEqual(issue.count('超出 '), 3)
+        self.assertRegex(issue, r'^Horizontal overflow: page width \d+px, viewport 1000px')
+        self.assertEqual(issue.count('beyond the viewport'), 3)
         for index in range(3):
-            self.assertIn(f'div#wide-{index}.wide 超出 {124 + index * 10}px', issue)
+            self.assertIn(f'div#wide-{index}.wide extends {124 + index * 10}px beyond the viewport', issue)
         self.assertNotIn('#wide-3', issue)
 
     def test_overflow_spares_root_clipping_local_carousels_and_two_pixels(self):
@@ -1682,14 +1682,14 @@ if(state && state!=='local') {
         entry = json.loads((other / "report.json").read_text(encoding="utf-8"))[0]
         self.assertGreater(entry["compare"]["overall"], 20)
         self.assertEqual(len(entry["compare"]["cells"]), 9)
-        self.assertIn("差异明显的像素占", result.stdout)
+        self.assertIn("of pixels differ significantly", result.stdout)
         missing = subprocess.run([NODE, str(SCRIPT), str(self.page), "--compare", str(self.folder / "nope.png")],
                                  cwd=ROOT, env=self.env, capture_output=True, text=True, timeout=30, encoding='utf-8')
         self.assertNotEqual(missing.returncode, 0)
-        self.assertIn("找不到参考图", missing.stderr)
+        self.assertIn("Reference image not found", missing.stderr)
 
     def test_reports_blank_webgl_canvas(self):
-        # 同一块画布已经拿了 2d 上下文，再要 webgl 必然失败，用它模拟“截图成功但画布是空的”
+        # Once a canvas has a 2D context, requesting WebGL must fail; this simulates a successful screenshot with a blank canvas.
         self.page.write_text(self.page.read_text(encoding="utf-8").replace("</body>", '''
 <canvas id="bad"></canvas><canvas id="good"></canvas>
 <script>
@@ -1699,7 +1699,7 @@ const good = document.querySelector('#good'); good.getContext('webgl2') || good.
         output = self.folder / "webgl"
         self.shoot(output)
         issues = "\n".join(json.loads((output / "report.json").read_text(encoding="utf-8"))[0]["issues"])
-        self.assertIn("WebGL：1 个画布没能创建绘图上下文", issues)
+        self.assertIn("WebGL: 1 canvas(es) could not create a rendering context", issues)
 
     def run_failure(self, output, *args):
         result = subprocess.run([NODE, str(SCRIPT), str(self.page), "--out", str(output), *args],
@@ -1738,9 +1738,9 @@ document.querySelector('#verify').onclick=()=>{
 
     def test_fill_rejects_non_editable_elements_with_context(self):
         result = self.run_failure(self.folder / 'fill-invalid', '--steps', 'fill #go hello')
-        self.assertIn('第 1 步「fill #go hello」', result.stderr)
-        self.assertIn('fill 需要输入框、文本域或可编辑元素', result.stderr)
-        self.assertIn('例如 fill #message "hello world"', result.stderr)
+        self.assertIn('Step 1 "fill #go hello"', result.stderr)
+        self.assertIn('fill requires an input, textarea, or editable element', result.stderr)
+        self.assertIn('Example: fill #message "hello world"', result.stderr)
 
     def test_click_doubleclick_and_hover_warn_about_blocker_and_still_execute(self):
         self.page.write_text('''<!doctype html><link rel="icon" href="data:,"><style>
@@ -1761,11 +1761,11 @@ if(clicks!==3 || doubles!==1 || hovers!==1 || hits!==0)console.error('blocked-ac
         issues = json.loads((output / 'report.json').read_text(encoding='utf-8'))[0]['issues']
         self.assertEqual(len(issues), 3, issues)
         for i, action in enumerate(['hover', 'click', 'dblclick'], 1):
-            message = f'第 {i} 步「{action} #target」：中心点被 div.veil 挡住'
+            message = f'Step {i} "{action} #target": center point is covered by div.veil'
             self.assertIn(message, issues[i - 1])
             self.assertIn(message, result.stdout)
-            self.assertIn('动作仍照常执行', issues[i - 1])
-        self.assertIn('发现 3 个问题', result.stdout)
+            self.assertIn('performing the action anyway', issues[i - 1])
+        self.assertIn('3 issue(s) found', result.stdout)
 
     def test_descendant_at_center_is_not_a_blocker_and_mark_does_not_warn(self):
         self.page.write_text('''<!doctype html><link rel="icon" href="data:,"><style>
@@ -1776,7 +1776,7 @@ document.querySelector('#target').ondblclick=()=>{if(count!==3)console.error('de
         output = self.folder / 'descendant'
         result = self.shoot(output, '--steps', 'hover #target; click #target; dblclick #target', '--mark', '#disabled')
         self.assertEqual(json.loads((output / 'report.json').read_text(encoding='utf-8'))[0]['issues'], [])
-        self.assertNotIn('提示：第', result.stdout)
+        self.assertNotIn('Notice: Step', result.stdout)
 
     def test_disabled_reasons_are_warnings_and_do_not_stop_actions(self):
         self.page.write_text('''<!doctype html><link rel="icon" href="data:,"><style>button{width:100px;height:50px}</style>
@@ -1791,10 +1791,10 @@ document.querySelector('#verify').onclick=()=>{if(count!==1)console.error('aria-
         issues = json.loads((output / 'report.json').read_text(encoding='utf-8'))[0]['issues']
         for step, reason in [('hover #disabled', 'disabled'), ('click #aria', 'aria-disabled="true"'),
                              ('dblclick #pointer', 'pointer-events: none'), ('click #inherited', 'disabled')]:
-            self.assertTrue(any(f'「{step}」：目标处于禁用状态（{reason}）' in issue for issue in issues), issues)
+            self.assertTrue(any(f'{step}: Target is disabled ({reason})' in issue for issue in issues), issues)
             self.assertIn(reason, result.stdout)
-        self.assertFalse(any('控制台错误' in issue for issue in issues), issues)
-        self.assertIn(f'发现 {len(issues)} 个问题', result.stdout)
+        self.assertFalse(any('Console error' in issue for issue in issues), issues)
+        self.assertIn(f'{len(issues)} issue(s) found', result.stdout)
 
     def test_action_warnings_are_in_recording_and_motion_reports(self):
         self.page.write_text('''<!doctype html><link rel="icon" href="data:,"><style>
@@ -1806,19 +1806,19 @@ document.querySelector('#verify').onclick=()=>{if(count!==1)console.error('aria-
         self.assertEqual(len(report), 2)
         self.assertIn('motion', report[0])
         for entry in report:
-            self.assertTrue(any('中心点被 div#overlay 挡住' in issue for issue in entry['issues']), entry)
+            self.assertTrue(any('Center point is covered by div#overlay' in issue for issue in entry['issues']), entry)
             self.assertTrue(any('aria-disabled="true"' in issue for issue in entry['issues']), entry)
-        self.assertIn('中心点被 div#overlay 挡住', result.stdout)
-        self.assertIn(f"发现 {sum(len(r['issues']) for r in report)} 个问题", result.stdout)
+        self.assertIn('Center point is covered by div#overlay', result.stdout)
+        self.assertIn(f"{sum(len(r['issues']) for r in report)} issue(s) found", result.stdout)
         # A later failure must not erase warnings already raised by the recording.
         failed = self.folder / 'warning-before-failure'
         result = self.run_failure(failed, '--record', '--steps', 'click #target; click .missing', '--hold', '0')
         entry = json.loads((failed / 'report.json').read_text(encoding='utf-8'))[0]
         self.assertTrue(entry['failed'])
-        self.assertTrue(any('中心点被 div#overlay 挡住' in issue for issue in entry['issues']), entry)
+        self.assertTrue(any('Center point is covered by div#overlay' in issue for issue in entry['issues']), entry)
         self.assertTrue(any('aria-disabled="true"' in issue for issue in entry['issues']), entry)
-        self.assertTrue(any('找不到元素 .missing' in issue for issue in entry['issues']), entry)
-        self.assertIn(f"发现 {len(entry['issues'])} 个问题", result.stdout)
+        self.assertTrue(any('element not found: .missing' in issue for issue in entry['issues']), entry)
+        self.assertIn(f"{len(entry['issues'])} issue(s) found", result.stdout)
         self.assertEqual(list(failed.glob('frames*')), [])
 
     def test_missing_elements_explain_iframe_and_open_shadow_root_scope(self):
@@ -1834,17 +1834,17 @@ document.querySelector('#closed').attachShadow({mode:'closed'}).innerHTML='<butt
                      ('--steps', 'fill #shadowed hello'), ('--mark', '#shadowed')]:
             with self.subTest(args=args):
                 result = self.run_failure(self.folder / 'scope', *args)
-                self.assertIn('找不到元素', result.stderr)
-                self.assertIn('选择器只在主文档里找，页面里有 2 个 iframe、2 个开放的 shadow root', result.stderr)
+                self.assertIn('element not found', result.stderr)
+                self.assertIn('selectors search only the main document (2 iframe(s), 2 open shadow root(s))', result.stderr)
         self.page.write_text('<!doctype html><link rel="icon" href="data:,"><body></body>', encoding='utf-8')
         result = self.run_failure(self.folder / 'no-roots', '--steps', 'click .missing')
-        self.assertNotIn('选择器只在主文档里找', result.stderr)
+        self.assertNotIn('selectors search only the main document', result.stderr)
 
     def test_missing_element_scope_counts_iframes_and_shadow_roots_independently(self):
         for markup, expected in [
-            ('<iframe srcdoc="<p>Frame</p>"></iframe>', '1 个 iframe、0 个开放的 shadow root'),
+            ('<iframe srcdoc="<p>Frame</p>"></iframe>', '1 iframe(s), 0 open shadow root(s)'),
             ('''<div id="host"></div><script>document.querySelector('#host').attachShadow({mode:'open'}).innerHTML='<p>Shadow</p>';</script>''',
-             '0 个 iframe、1 个开放的 shadow root'),
+             '0 iframe(s), 1 open shadow root(s)'),
         ]:
             with self.subTest(expected=expected):
                 self.page.write_text('<!doctype html><link rel="icon" href="data:,">' + markup, encoding='utf-8')
@@ -1887,12 +1887,12 @@ if(count!==13 || document.querySelector('input').value!=='replacement' || docume
 
     def test_selector_errors_include_context_and_hints(self):
         for raw, expected in [
-            ('wait 0; click [id="missing"]', ('第 2 步', 'click [id="missing"]', 'id="go"')),
-            ('click text=切', ('',)),  # containment fallback succeeds, tested separately
-            ('click text=切换不存在', ('可见文字', '切换')),
-            ('click body .missing', ('"body" 匹配 1 个元素',)),
-            ('click button:unknown', ('不是合法的 CSS', 'text="Send money"', 'button:has-text("Undo")')),
-            ('waitfor .missing', ('第 1 步', 'waitfor .missing', '找不到元素')),
+            ('wait 0; click [id="missing"]', ('Step 2', 'click [id="missing"]', 'id="go"')),
+            ('click text=Switch', ('',)),  # containment fallback succeeds, tested separately
+            ('click text=SwitchMissing', ('Visible text', 'Switch')),
+            ('click body .missing', ('"body" matching 1 element(s)',)),
+            ('click button:unknown', ('is not valid CSS', 'text="Send money"', 'button:has-text("Undo")')),
+            ('waitfor .missing', ('Step 1', 'waitfor .missing', 'element not found')),
         ]:
             if expected == ('',):
                 # POSIX hands argv over as bytes in the locale's encoding and node reads them as UTF-8, so under a
@@ -1934,12 +1934,12 @@ click button:has-text(4):has-text(replies); click [data-label='literal :has-text
         self.page.write_text('''<!doctype html><link rel="icon" href="data:,">
 <button>Save more</button><button class="item" hidden>Hidden</button><button class="item">Visible</button>''', encoding='utf-8')
         result = self.run_failure(self.folder / 'exact-missing', '--steps', 'wait 0; click button:text-is("Save")')
-        self.assertIn('第 2 步', result.stderr)
-        self.assertIn('找不到元素', result.stderr)
+        self.assertIn('Step 2', result.stderr)
+        self.assertIn('element not found', result.stderr)
         result = self.run_failure(self.folder / 'hidden-nth', '--steps', 'click .item >> nth=0')
-        self.assertIn('都不可见', result.stderr)
+        self.assertIn('all are hidden', result.stderr)
         result = self.run_failure(self.folder / 'missing-nth', '--steps', 'click .item >> nth=2')
-        self.assertIn('找不到元素', result.stderr)
+        self.assertIn('element not found', result.stderr)
         self.shoot(self.folder / 'last-nth', '--steps', 'hover .item >> nth=-1')
 
     def test_unsupported_playwright_combinations_give_context_and_copyable_examples(self):
@@ -1949,14 +1949,14 @@ click button:has-text(4):has-text(replies); click [data-label='literal :has-text
                                  ('button:has-text("Save") >> text=Draft', 'text="Save"')]:
             with self.subTest(selector=selector):
                 result = self.run_failure(self.folder / 'unsupported', '--steps', 'wait 0; hover ' + selector)
-                self.assertIn('第 2 步', result.stderr)
-                self.assertIn('收到 ' + selector, result.stderr)
-                self.assertIn('例如 hover ' + rewrite, result.stderr)
+                self.assertIn('Step 2', result.stderr)
+                self.assertIn('received ' + selector, result.stderr)
+                self.assertIn('Example: hover ' + rewrite, result.stderr)
         result = self.run_failure(self.folder / 'unsupported-mark', '--mark', '.item >> nth=one')
         self.assertIn('--mark', result.stderr)
-        self.assertIn('收到 .item >> nth=one', result.stderr)
+        self.assertIn('received .item >> nth=one', result.stderr)
         result = self.run_failure(self.folder / 'unsupported-fill', '--steps', 'fill ".item >> nth=one" hello')
-        self.assertIn('例如 fill ".item >> nth=1" "hello"', result.stderr)
+        self.assertIn('Example: fill ".item >> nth=1" "hello"', result.stderr)
 
     def test_visible_element_does_not_scroll_and_offscreen_does(self):
         self.page.write_text('''<!doctype html><link rel="icon" href="data:,"><style>
@@ -1997,7 +1997,7 @@ document.querySelector('#go').addEventListener('click',()=>{if(document.body.dat
     def test_evidence_all_artifacts_and_partial_failure(self):
         output = self.folder / "evidence"
         ev_result = self.shoot(output, "--evidence", "--states=a,b", "--hold=100", "--steps", "toggle: click #go")
-        self.assertIn("评审交接：", ev_result.stdout)
+        self.assertIn("Review handoff: ", ev_result.stdout)
         self.assertIn("reviewer-manual.md", ev_result.stdout)
         self.assert_artifacts(output, ("a.png", "b.png", "a-masked.png", "b-masked.png", "sheet.png", "sheet-masked.png",
                                       "a-@2x.png", "record-entry.mp4", "motion-entry-start.jpg", "motion-entry-mid.jpg", "motion-entry-end.jpg",
@@ -2010,7 +2010,7 @@ document.querySelector('#go').addEventListener('click',()=>{if(document.body.dat
         self.assert_artifacts(failed, ("page.png", "page-@2x.png", "record-entry.mp4", "record-good.mp4", "report.json"))
         report = json.loads((failed / "report.json").read_text(encoding='utf-8'))
         self.assertEqual(sum(r.get("failed", False) for r in report), 2)
-        self.assertIn("失败", result.stdout)
+        self.assertIn("failed", result.stdout)
 
     @unittest.skipUnless(shutil.which('ffmpeg'), 'ffmpeg is needed for complete evidence')
     def test_evidence_explicit_zooms_cover_each_state_and_entry_starts_blank(self):
@@ -2072,10 +2072,10 @@ document.querySelector('#go').onclick=()=>document.body.style.background='#15151
         result = subprocess.run([NODE, str(SCRIPT), str(self.page), '--out', str(output)],
                                 cwd=ROOT, env=env, capture_output=True, text=True, timeout=110, encoding='utf-8')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn('45 秒内没有启动', result.stderr)
-        self.assertIn('正在重试一次', result.stderr)
+        self.assertIn('did not start within 45 seconds', result.stderr)
+        self.assertIn('retrying once', result.stderr)
         self.assertIn('--timeout-scale 2', result.stderr)
-        self.assertIn('同时开了很多个任务时会变慢', result.stderr)
+        self.assertIn('Concurrent tasks can slow this down', result.stderr)
         self.assert_artifacts(output, ('page.png', 'report.json'))
         self.assertEqual(list(self.profile_root.glob('oil-shoot-*')), [])
         events = [json.loads(line) for line in journal.read_text(encoding='utf-8').splitlines()]
@@ -2168,7 +2168,7 @@ document.querySelector('#go').onclick=()=>document.body.style.background='#15151
         result = subprocess.run([NODE, str(SCRIPT), str(self.page), '--out', str(self.folder / 'never')], cwd=ROOT,
                                 env=dict(self.env, CHROME_PATH=str(wrapper)), capture_output=True, text=True, timeout=90, encoding='utf-8')
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn('浏览器启动失败', result.stderr)
+        self.assertIn('browser startup failed', result.stderr)
         self.assert_no_browser_leftovers()
 
 
@@ -2212,10 +2212,10 @@ if(!keys.some(k=>k[0]==='A'&&k[1]) || !keys.some(k=>k[0]==='A'&&k[2]) || !keys.s
         cases = [
             ('style="display:none"', '', 'display:none'),
             ('style="visibility:hidden"', '', 'visibility:hidden'),
-            ('style="width:0;height:0;padding:0;border:0"', '', '尺寸为 0'),
-            ('', 'display:none', '被祖先 div#container 隐藏：display:none'),
-            ('', 'visibility:hidden', '被祖先 div#container 隐藏：visibility:hidden'),
-            ('', 'opacity:0', '被祖先 div#container 隐藏：opacity:0'),
+            ('style="width:0;height:0;padding:0;border:0"', '', 'Zero size'),
+            ('', 'display:none', 'Hidden by ancestor div#container: display:none'),
+            ('', 'visibility:hidden', 'Hidden by ancestor div#container: visibility:hidden'),
+            ('', 'opacity:0', 'Hidden by ancestor div#container: opacity:0'),
         ]
         for attrs, parent_style, reason in cases:
             with self.subTest(reason=reason):
@@ -2223,16 +2223,16 @@ if(!keys.some(k=>k[0]==='A'&&k[1]) || !keys.some(k=>k[0]==='A'&&k[2]) || !keys.s
 <button data-view="activity">Activity</button><div id="container" style="{parent_style}">
 <button data-view="accounts" {attrs}>Accounts</button><button data-view="accounts" {attrs}>Accounts 2</button></div>''', encoding='utf-8')
                 result = self.run_failure(self.folder / 'hidden', '--size', 'desktop', '--steps', 'click [data-view="accounts"]')
-                self.assertIn('匹配到 2 个元素', result.stderr)
+                self.assertIn('2 element(s) matched', result.stderr)
                 self.assertIn(reason, result.stderr)
-                self.assertNotIn('找不到元素', result.stderr)
-                self.assertIn('先执行让它出现的那一步', result.stderr)
-                self.assertIn('例如 click [data-view="activity"]', result.stderr)
+                self.assertNotIn('element not found', result.stderr)
+                self.assertIn('First perform the action that reveals them', result.stderr)
+                self.assertIn('Example: click [data-view="activity"]', result.stderr)
         self.page.write_text('''<!doctype html><link rel="icon" href="data:,"><details id="tools">
 <summary>Tools</summary><button data-view="accounts">Accounts</button></details>''', encoding='utf-8')
         result = self.run_failure(self.folder / 'closed', '--steps', 'click [data-view="accounts"]')
-        self.assertIn('details 未展开', result.stderr)
-        self.assertIn('例如 click #tools > summary', result.stderr)
+        self.assertIn('details is collapsed', result.stderr)
+        self.assertIn('Example: click #tools > summary', result.stderr)
         self.shoot(self.folder / 'opened', '--steps', 'click #tools > summary; click [data-view="accounts"]')
 
     def test_all_actions_choose_first_visible_match(self):
@@ -2266,17 +2266,17 @@ if(clicked!==1 || !hovered || !doubled || !dragged || document.querySelectorAll(
 <button data-view="activity">Activity</button>''', encoding='utf-8')
         for action in ['click', 'hover', 'dblclick']:
             result = self.run_failure(self.folder / action, '--steps', action + ' [data-view="missing"]')
-            self.assertIn('例如 ' + action + ' [data-view="activity"]', result.stderr)
+            self.assertIn('Example: ' + action + ' [data-view="activity"]', result.stderr)
             self.assertLess(result.stderr.index('data-view="activity"'), result.stderr.index('data-view="accounts"'))
         # A CSS-filtered text search misses; the text hint search covers the visible page.
         result = self.run_failure(self.folder / 'text-hint', '--steps', 'click a:has-text("Send money")')
-        self.assertIn('例如 click text="Send money now"', result.stderr)
-        self.assertLess(result.stderr.index('可见文字 "Send money now"'), result.stderr.index('可见文字 "Send monez"'))
+        self.assertIn('Example: click text="Send money now"', result.stderr)
+        self.assertLess(result.stderr.index('Visible text "Send money now"'), result.stderr.index('Visible text "Send monez"'))
         result = self.run_failure(self.folder / 'similar', '--steps', 'click text="Send monet"')
-        self.assertLess(result.stderr.index('可见文字 "Send monez"'), result.stderr.index('可见文字 "Alpha unrelated"'))
+        self.assertLess(result.stderr.index('Visible text "Send monez"'), result.stderr.index('Visible text "Alpha unrelated"'))
         self.page.write_text('<!doctype html><link rel="icon" href="data:,"><body></body>', encoding='utf-8')
         result = self.run_failure(self.folder / 'generic', '--steps', 'hover .missing')
-        self.assertIn('例如 hover .open', result.stderr)
+        self.assertIn('Example: hover .open', result.stderr)
 
     def test_failed_recordings_clean_temporary_frames(self):
         failed = self.folder / 'failed-record'
@@ -2333,7 +2333,7 @@ globalThis.setTimeout=(callback,delay,...args)=>{
  if(mode==='launch'&&stage){write({stage,timeout:delay});if(fault()){write({fault:mode});return original(callback,1000,...args)}}
  const timer=original(callback,delay,...args);
  if(delay===30000||delay===60000||delay===120000)watchdog={callback,delay,timer};
- if(mode==='connect'&&String(callback).includes('连接浏览器')&&delay>=30000){
+ if(mode==='connect'&&String(callback).includes('Connect to browser')&&delay>=30000){
   write({stage:'connect',timeout:delay});
   if(fault()){write({fault:mode});clearTimeout(timer);return original(callback,100,...args)}
  }
@@ -2366,7 +2366,7 @@ globalThis.WebSocket=class extends Native {
                                          '--steps', 'hover: hover #hang; wait450'], cwd=ROOT, env=env,
                                         capture_output=True, text=True, timeout=30, encoding='utf-8')
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertEqual(result.stderr.count('正在重试一次'), 1)
+                self.assertEqual(result.stderr.count('retrying once'), 1)
                 self.assertIn('--timeout-scale 4', result.stderr)
                 events = [json.loads(line) for line in journal.read_text(encoding='utf-8').splitlines()]
                 self.assertEqual([row['timeout'] for row in events if row.get('stage') == mode], [60000, 120000])
@@ -2389,7 +2389,7 @@ globalThis.WebSocket=class extends Native {
                 result = subprocess.run([NODE, str(SCRIPT), str(self.page), '--out', str(self.folder / mode)],
                                         cwd=ROOT, env=env, capture_output=True, text=True, timeout=20, encoding='utf-8')
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-                self.assertEqual(result.stderr.count('正在重试一次'), 1)
+                self.assertEqual(result.stderr.count('retrying once'), 1)
                 events = [json.loads(line) for line in journal.read_text(encoding='utf-8').splitlines()]
                 self.assertEqual([row['timeout'] for row in events if row.get('stage') == mode],
                                  [45000, 90000] if mode == 'launch' else [30000, 60000])
@@ -2404,7 +2404,7 @@ globalThis.WebSocket=class extends Native {
         events = [json.loads(line) for line in journal.read_text(encoding='utf-8').splitlines()]
         self.assertEqual(sum('connection' in row for row in events), 2)
         self.assertEqual([row['timeout'] for row in events if 'capture' in row], [180000, 360000])
-        self.assertIn('正在重试一次', result.stderr)
+        self.assertIn('retrying once', result.stderr)
         self.assertIn('--timeout-scale 4', result.stderr)
         self.assertEqual(len(json.loads((output / 'report.json').read_text(encoding='utf-8'))), 1)
         self.assert_artifacts(output, ('page.png', 'report.json'))
@@ -2440,7 +2440,7 @@ globalThis.WebSocket=class extends Native {
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         report = json.loads((output / 'report.json').read_text(encoding='utf-8'))
         self.assertTrue(report[0]['failed'])
-        self.assertIn('Page.captureScreenshot 180 秒', report[0]['issues'][-1])
+        self.assertIn('Page.captureScreenshot did not respond within 180 seconds', report[0]['issues'][-1])
         self.assertFalse(any(row['file'] == 'browser' for row in report))
         self.assertTrue(any(row['file'] == 'motion-probe-toggle' for row in report))
         self.assert_artifacts(output, ('page-@2x.png', 'record-entry.mp4', 'record-toggle.mp4', 'report.json'))
@@ -2462,7 +2462,7 @@ globalThis.WebSocket=class extends Native {
         result = subprocess.run([NODE, str(SCRIPT), str(self.page), '--out', str(output), '--evidence'],
                                 cwd=ROOT, env=dict(env, CHROME_PATH=str(wrapper)), capture_output=True, text=True, timeout=90, encoding='utf-8')
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn('浏览器启动失败', result.stderr)
+        self.assertIn('browser startup failed', result.stderr)
         report = json.loads((output / 'report.json').read_text(encoding='utf-8'))
         self.assertEqual(report[-1]['file'], 'browser')
         self.assertEqual(list(output.glob('record*.mp4')), [])
@@ -2484,8 +2484,8 @@ globalThis.WebSocket=class extends Native {
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         entry = json.loads((output / 'report.json').read_text(encoding='utf-8'))[0]
         self.assertEqual(entry['consistency']['status'], 'mismatch')
-        self.assertIn('可能没拍全', entry['warnings'][0])
-        self.assertIn('静止终态以 motion-end.jpg 为准', result.stdout)
+        self.assertIn('may be incomplete', entry['warnings'][0])
+        self.assertIn('Use motion-end.jpg as the still end state', result.stdout)
         self.assertEqual((output / 'record-stream-end.jpg').read_bytes(), stale.read_bytes())
         self.assertLess(entry['consistency']['pixelRatio'], .005, 'A thin missing border must survive whole-viewport dilution')
         self.assertGreater(self.frame_pixel(output / 'motion-end.jpg', 306, 80)[1], 220)
@@ -2508,10 +2508,10 @@ globalThis.WebSocket=class extends Native {
                                 capture_output=True, text=True, timeout=20, encoding='utf-8')
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         elapsed = time.monotonic() - start
-        self.assertIn('第 2 步「click #hang」', result.stderr)
-        self.assertIn('CDP Runtime.evaluate 30 秒内没有响应', result.stderr)
-        self.assertIn('CDP Runtime.evaluate 60 秒内没有响应', result.stderr)
-        self.assertEqual(result.stderr.count('正在重试一次'), 1)
+        self.assertIn('Step 2 "click #hang"', result.stderr)
+        self.assertIn('CDP Runtime.evaluate did not respond within 30 seconds', result.stderr)
+        self.assertIn('CDP Runtime.evaluate did not respond within 60 seconds', result.stderr)
+        self.assertEqual(result.stderr.count('retrying once'), 1)
         events = [json.loads(line) for line in journal.read_text(encoding='utf-8').splitlines()]
         self.assertEqual([row['timeout'] for row in events if row.get('stage') == 'cdp'], [30000, 60000])
         self.assertLess(elapsed, 20)
@@ -2553,8 +2553,8 @@ globalThis.WebSocket=class extends Native {
                                  '--steps', 'disconnect: click #kill; wait 60000'], cwd=ROOT,
                                 env=dict(self.env, CHROME_PATH=str(wrapper)), capture_output=True, text=True, timeout=15, encoding='utf-8')
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn('第 2 步「wait 60000」', result.stderr)
-        self.assertIn('浏览器连接意外断开', result.stderr)
+        self.assertIn('Step 2 "wait 60000"', result.stderr)
+        self.assertIn('browser connection closed unexpectedly', result.stderr)
         self.assertLess(time.monotonic() - start, 10)
         self.assertEqual(list(output.glob('frames*')), [])
         self.assertEqual(list(self.profile_root.glob('oil-shoot-*')), [])
@@ -2564,14 +2564,14 @@ globalThis.WebSocket=class extends Native {
         result = self.shoot(output, '--states', 'a,a,b,a', '--size', 'desktop,1440x900,phone,mobile', '--zoom', '1,1.0')
         report = json.loads((output / 'report.json').read_text(encoding='utf-8'))
         self.assertEqual(len(report), 4)
-        for message in ['状态 已去重', '尺寸 已去重', '倍数 已去重']:
+        for message in ['states deduplicated', 'sizes deduplicated', 'scales deduplicated']:
             self.assertIn(message, result.stdout)
         output = self.folder / 'group-collision'
         result = self.shoot(output, '--states', 'a,a-b', '--steps', 'b-c: wait 0', '--steps', 'c: wait 0')
         report = json.loads((output / 'report.json').read_text(encoding='utf-8'))
         self.assertEqual(len(set(r['file'] for r in report)), 4)
         self.assert_artifacts(output, ('a-b-c.png', 'a-b-c-2.png'))
-        self.assertIn('文件名冲突，已区分', result.stdout)
+        self.assertIn('Filename conflict; disambiguated', result.stdout)
         output = self.folder / 'variant-collision'
         self.shoot(output, '--states', 'a,a-masked,sheet', '--mask', '--sheet')
         self.assert_artifacts(output, ('a.png', 'a-masked.png', 'a-masked-2.png', 'a-masked-2-masked.png',
@@ -2658,7 +2658,7 @@ div{{animation:slow {duration}}}</style><div>Ready</div>''', encoding='utf-8')
                                     capture_output=True, text=True, timeout=15, encoding='utf-8')
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
             self.assertTrue(encoder_ready.exists())
-            self.assertIn('浏览器连接意外断开', result.stderr)
+            self.assertIn('browser connection closed unexpectedly', result.stderr)
             self.assertLess(time.monotonic() - start, 10)
             self.assertEqual(list(output.glob('frames*')), [])
             self.assertEqual(list(self.profile_root.glob('oil-shoot-*')), [])
@@ -2667,24 +2667,24 @@ div{{animation:slow {duration}}}</style><div>Ready</div>''', encoding='utf-8')
             thread.join(1)
 
     def test_unicode_group_names_are_safe_unique_and_report_original_labels(self):
-        dry_run = subprocess.run([NODE, str(SCRIPT), str(self.page), '--dry-run', '--steps', '编辑并保存: click .save'],
+        dry_run = subprocess.run([NODE, str(SCRIPT), str(self.page), '--dry-run', '--steps', 'Edit and save: click .save'],
                                  cwd=ROOT, capture_output=True, text=True, timeout=10, encoding='utf-8')
         self.assertEqual(dry_run.returncode, 0, dry_run.stderr)
         parsed = json.loads(dry_run.stdout)
-        self.assertEqual(parsed['groups'][0]['name'], '编辑并保存')
-        self.assertEqual(parsed['groups'][0]['reportName'], '编辑并保存')
-        self.assertEqual(parsed['groups'][0]['id'], '编辑并保存')
+        self.assertEqual(parsed['groups'][0]['name'], 'Edit and save')
+        self.assertEqual(parsed['groups'][0]['reportName'], 'Edit and save')
+        self.assertEqual(parsed['groups'][0]['id'], 'Edit and save')
 
         output = self.folder / 'unicode-groups'
-        self.shoot(output, '--steps', '甲/乙: click #go', '--steps', '甲:乙: click #go')
+        self.shoot(output, '--steps', 'Alpha/Beta: click #go', '--steps', 'Alpha:Beta: click #go')
         report = json.loads((output / 'report.json').read_text(encoding='utf-8'))
         shots = [entry for entry in report if entry.get('group')]
-        self.assertEqual([entry['group'] for entry in shots], ['甲/乙', '甲:乙'])
-        self.assertTrue((output / 'page-甲-乙.png').is_file())
-        self.assertTrue((output / 'page-甲-乙-2.png').is_file())
+        self.assertEqual([entry['group'] for entry in shots], ['Alpha/Beta', 'Alpha:Beta'])
+        self.assertTrue((output / 'page-Alpha-Beta.png').is_file())
+        self.assertTrue((output / 'page-Alpha-Beta-2.png').is_file())
         help_text = subprocess.run([NODE, str(SCRIPT), '--help'], capture_output=True, text=True,
                                    timeout=10, encoding='utf-8').stdout
-        self.assertIn('编辑并保存', help_text)
+        self.assertIn('Edit and save', help_text)
 
     def test_motion_no_steps_explains_interaction_probe(self):
         self.page.write_text('''<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2692,7 +2692,7 @@ div{{animation:slow {duration}}}</style><div>Ready</div>''', encoding='utf-8')
         output = self.folder / 'motion-interaction-hint'
         self.shoot(output, '--motion')
         probe = json.loads((output / 'report.json').read_text(encoding='utf-8'))[0]
-        self.assertTrue(any('--steps' in issue and '交互动效' in issue for issue in probe['issues']))
+        self.assertTrue(any('--steps' in issue and 'interaction-triggered motion' in issue for issue in probe['issues']))
 
 
 if __name__ == "__main__":

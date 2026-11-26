@@ -15,68 +15,75 @@ const KINDS = ['all', 'texture', 'design', 'photo', 'blueprint', 'map', 'plate',
 const PREFIX = { polyhaven: 'T', vam: 'V', loc: 'L', wellcome: 'W', nasa: 'N', commons: 'C', met: 'M', aic: 'A', cleveland: 'K', japan: 'J', rijks: 'R' };
 const USES = { page: 0, check: 1, reference: 2 };
 const EXAMPLE = 'node scripts/curate-media.mjs search "wood" --kind texture --limit 6';
-const HELP = `常用命令：
+const HELP = `Common commands:
   ${EXAMPLE}
-  node scripts/curate-media.mjs search "<地名> | <当地语言的地名> | <物名> <年代>" --sheet --dir candidates
+  node scripts/curate-media.mjs search "<place> | <local-language place name> | <object> <period>" --sheet --dir candidates
   node scripts/curate-media.mjs search "bridge" --kind blueprint --sheet --dir candidates
   node scripts/curate-media.mjs search "earth" --kind video --limit 4
   node scripts/curate-media.mjs preview V1,T2 --sheet --dir candidates
   node scripts/curate-media.mjs fetch C1,T2 --dir assets --sheet
-  node scripts/curate-media.mjs fetch V3 --dir <不上线的参考图目录>
+  node scripts/curate-media.mjs fetch V3 --dir <non-published-reference-assets>
   node scripts/curate-media.mjs fetch T2 --maps all --resolution 1k --dir assets
-  node scripts/curate-media.mjs fetch "https://example.org/image.jpg" --out assets/image.jpg --note "来源说明"
+  node scripts/curate-media.mjs fetch "https://example.org/image.jpg" --out assets/image.jpg --note "source notes"
 
-用法：node curate-media.mjs <search|preview|fetch> <关键词或编号/URL> [选项]
-  search "<关键词>"      搜索并返回 JSON；用 | 分隔可一次搜几组词
-                        先搜题材自己的地名、物名和专有名词（也试当地语言的叫法），每组一两个词，再加媒介或年代
-                        日本馆藏用日文汉字，简体搜不到时换繁体或日文写法
-  preview <编号,...>     从缓存制作候选联系表，也可传图片 URL
-  fetch <编号,...>       批量下载；也可传一个或多个 HTTP(S) URL（URL 含逗号时单独传入）
+Usage: node curate-media.mjs <search|preview|fetch> <query|ID/URL> [options]
+  search "<query>"        Search and return JSON; separate multiple queries with |.
+                          Start with one or two place names, objects, or proper nouns from the subject
+                          (also try local-language names), then add a medium or period.
+                          For Japanese collections, try Japanese kanji; if Simplified Chinese fails,
+                          try Traditional Chinese or Japanese spellings.
+  preview <ID,...>         Create a candidate contact sheet from the cache; image URLs are also accepted.
+  fetch <ID,...>           Download multiple items; one or more HTTP(S) URLs are also accepted
+                           (pass URLs containing commas separately).
 
-  --kind <类别>         ${KINDS.join('|')}；默认 all
-  --limit <1..30>        总结果数，all 默认 12、其他默认 6；all 交错分配各信源
-  --use <范围>          all|page；默认 all，page 只留可以放进页面的条目
-  --resolution <分辨率>  贴图 JPG：1k|2k|4k|8k，默认 1k，缺失时返回实际可用分辨率
-  --maps <名称,...>     fetch 贴图：diffuse|roughness|normal|all；默认 diffuse
-  --dir <目录>          下载/联系表目录，默认 assets
-  --out <文件>          单文件下载路径，与 --dir 互斥；已有文件不会覆盖
-  --sheet               search/preview 下载预览，出联系表 PNG 和 HTML，并给每项算 look；fetch 出本地联系表并完整解码检查
-  --cache <文件>        默认当前工作目录 .curate-cache.json；跨命令使用同一缓存
-  --refresh             search 忽略 24 小时的 Poly Haven 目录缓存
-  --timeout <毫秒>      单个 API 请求超时，默认 12000
-  --download-timeout <毫秒> 每文件下载超时，默认 180000；可设 1000..900000
-  --max-mb <1..2048>     每文件下载上限，默认 256 MB
-  --video-size <版本>   medium|small|preview|orig，默认 medium；失败时回退较小版本并记录原因
-  --note <说明>         fetch 附加来源说明；URL 下载的权利状态记为未核实
-  --help, -h            打印帮助；参数可用 --名字=值 或 --名字 值
+  --kind <category>       ${KINDS.join('|')}; default: all
+  --limit <1..30>         Total results: 12 for all by default, 6 for other kinds; all interleaves sources.
+  --use <scope>           all|page; default: all. page keeps only items suitable for the page.
+  --resolution <size>     Texture JPG: 1k|2k|4k|8k; default: 1k. If unavailable, use the best available size.
+  --maps <name,...>       Texture maps for fetch: diffuse|roughness|normal|all; default: diffuse.
+  --dir <directory>       Download/contact-sheet directory; default: assets.
+  --out <file>            Destination for one file; mutually exclusive with --dir. Existing files are not overwritten.
+  --sheet                 search/preview downloads previews, creates PNG and HTML contact sheets, and calculates look;
+                          fetch creates a local contact sheet and fully decodes files for inspection.
+  --cache <file>          Cache file; default: .curate-cache.json in the current working directory.
+                          Reuse it across commands.
+  --refresh               Ignore the 24-hour Poly Haven catalogue cache during search.
+  --timeout <ms>          Timeout for one API request; default: 12000.
+  --download-timeout <ms> Per-file download timeout; default: 180000; range: 1000..900000.
+  --max-mb <1..2048>       Per-file download limit; default: 256 MB.
+  --video-size <variant>  medium|small|preview|orig; default: medium. On failure, fall back to a smaller
+                          variant and record the reason.
+  --note <text>           Add source notes when fetching; rights for URL downloads are unverified.
+  --help, -h              Print help. Options accept --name=value or --name value.
 
-信源与类别：texture=Poly Haven 无缝材质；design=Met、AIC、Cleveland、Rijksmuseum、V&A、Japan Search（日本国立博物馆、国会图书馆等）馆藏与 Poly Haven 3D 模型预览；
-photo=Wikimedia Commons + LOC + NASA；blueprint=LOC hh/HABS-HAER 测绘图；map=LOC maps + Commons；
-plate=Wellcome + Japan Search + Commons 版画；science=NASA + Wellcome；video=NASA；all 覆盖以上类别。
-标题和说明里一个关键词都不含的条目会被滤掉，数量记在 filtered。
-每项的 use 说明能怎么用：page=授权允许放进商业页面（CC BY/BY-SA 要署名）；
-check=权利没写清，先看来源页；reference=不能放进页面，可以下载到不上线的目录给生图当参考，
-只取题材、年代、构图和材质线索，不让生成结果复刻原图。结果按 page、check、reference 排序。
---sheet 时每项另有 look：tone 明暗、mono 是否近单色、edge 四边平均色、edgeFlat 四边是否平整、
-paper 是否浅色平整纸底（可 multiply 贴到色块上）、calm 哪些区域干净可压字；
-联系表 PNG 按编号标注，Agent 直接读这张图挑选。
-贴图 imageUrl/textureUrl 是真实 Diffuse JPG；previewUrl 是渲染预览；
-textureMaps 提供 Diffuse/Roughness/OpenGL Normal 直链、大小与 MD5。
-模型返回渲染预览及 glTF 文件/依赖清单，fetch 默认只下载模型预览图。
-编号持续累加，同一素材保留原编号；清除缓存后编号重新开始。
-标准输出是 JSON，进度/错误在标准错误。部分成功在 errors 中列出，仍保留有效结果；
-全部信源失败或下载有失败时返回码 1。正常零匹配返回码 0。
-HTML 联系表打开后显示真实图片宽高和加载失败；远程预览不会下载视频。
-下载默认检查传输长度、签名、贴图 MD5；有 ffprobe 时检查实际宽高。
---sheet、look 及视频 poster 需要 ffmpeg/ffprobe；缺少时保留下载并明确报告未完成项。
-所有成功下载及视频首帧 poster 自动记入同目录 SOURCES.md。
-馆藏与 NASA 权利按记录/官方条款输出，不将整个信源标为可自由商用。`;
+Sources and categories: texture=seamless Poly Haven materials; design=collections from the Met, AIC, Cleveland, Rijksmuseum, V&A, and Japan Search (including Japanese museums and the National Diet Library), plus Poly Haven 3D model previews;
+photo=Wikimedia Commons + LOC + NASA; blueprint=LOC HABS/HAER measured drawings; map=LOC maps + Commons;
+plate=Wellcome + Japan Search + Commons prints; science=NASA + Wellcome; video=NASA; all covers these categories.
+Items whose title and description contain none of the query terms are filtered out; the count is reported as filtered.
+The use field explains permitted uses: page=license permits placement on a commercial page (attribute CC BY/BY-SA);
+check=rights are unclear; inspect the source page. reference=not permitted on the page, but may be downloaded
+to a non-published directory as a generation reference. Borrow only subject, period, composition, and material cues;
+do not reproduce the source image. Results are sorted page, check, reference.
+With --sheet, each item also includes look: tone (brightness), mono (near-monochrome), edge (average color on each edge),
+edgeFlat (whether edges are flat), paper (light, even paper background suitable for multiply blending), and calm
+(clean regions where text can be placed). The numbered PNG contact sheet lets the Agent choose directly from the image.
+For textures, imageUrl/textureUrl are the actual Diffuse JPG and previewUrl is the rendered preview;
+textureMaps provides direct Diffuse/Roughness/OpenGL Normal URLs, sizes, and MD5 hashes.
+Models return a rendered preview and a glTF file/dependency manifest; fetch downloads only the model preview by default.
+IDs increase over time and remain stable for the same item; clearing the cache restarts numbering.
+Standard output is JSON; progress and errors go to standard error. Partial successes remain available and failures are listed
+in errors. All sources failing or any download failure returns code 1; a normal zero-result search returns code 0.
+The HTML contact sheet shows actual image dimensions and load failures; remote previews do not download videos.
+Downloads verify transfer length, file signature, and texture MD5 by default; actual dimensions are checked when ffprobe is available.
+--sheet, look, and video posters require ffmpeg/ffprobe. If missing, downloads are kept and incomplete work is reported.
+Every successful download and video first-frame poster is recorded in SOURCES.md in the same directory.
+Collection and NASA rights are reported per item and under official terms; do not label an entire source as free for commercial use.`;
 
-function usage(message) { throw new Error(`${message}\n示例：${EXAMPLE}\n批量下载：node scripts/curate-media.mjs fetch V1,T2 --dir assets --sheet\n全部选项：node scripts/curate-media.mjs --help`); }
+function usage(message) { throw new Error(`${message}\nExample: ${EXAMPLE}\nBatch download: node scripts/curate-media.mjs fetch V1,T2 --dir assets --sheet\nAll options: node scripts/curate-media.mjs --help`); }
 export function parseArgs(argv) {
   const [command, ...args] = argv;
   if (!command || command === '--help' || command === '-h' || args.includes('--help') || args.includes('-h')) return { help: true };
-  if (!['search', 'fetch', 'preview'].includes(command)) usage(`未知命令 ${command}`);
+  if (!['search', 'fetch', 'preview'].includes(command)) usage(`Unknown command: ${command}`);
   const allowed = {
     search: ['kind', 'limit', 'use', 'resolution', 'dir', 'sheet', 'cache', 'refresh', 'timeout'],
     preview: ['dir', 'sheet', 'cache', 'timeout'],
@@ -88,35 +95,35 @@ export function parseArgs(argv) {
     const arg = args[i];
     if (!arg.startsWith('-')) { positional.push(arg); continue; }
     const match = arg.match(/^--([^=]+)(?:=(.*))?$/);
-    if (!match || !allowed.includes(match[1])) usage(`不支持 ${arg}；${command} 支持：${allowed.map(k => '--' + k).join(' ')}`);
+    if (!match || !allowed.includes(match[1])) usage(`Unsupported option ${arg}; ${command} supports: ${allowed.map(k => '--' + k).join(' ')}`);
     const [, key, inline] = match;
-    if (key in opts) usage(`选项 --${key} 只能写一次`);
+    if (key in opts) usage(`Option --${key} may be specified only once`);
     if (flags.includes(key)) {
-      if (inline !== undefined) usage(`--${key} 是不带值的开关`);
+      if (inline !== undefined) usage(`--${key} is a flag and takes no value`);
       opts[key] = true;
     } else {
       const value = inline ?? args[++i];
-      if (!value || value.startsWith('--')) usage(`--${key} 缺少值`);
+      if (!value || value.startsWith('--')) usage(`Missing value for --${key}`);
       opts[key] = value;
     }
   }
-  if (!positional.length || !positional.join(' ').trim()) usage(`${command} 缺少关键词、编号或 URL`);
-  if (opts.out && opts.dir) usage('--out 与 --dir 不能同时使用');
+  if (!positional.length || !positional.join(' ').trim()) usage(`${command} requires a query, ID, or URL`);
+  if (opts.out && opts.dir) usage('--out and --dir cannot be used together');
   opts.kind ??= 'all';
-  if (!KINDS.includes(opts.kind)) usage(`--kind 应为 ${KINDS.join('|')}`);
+  if (!KINDS.includes(opts.kind)) usage(`--kind must be one of ${KINDS.join('|')}`);
   opts.use ??= 'all';
-  if (!['all', 'page'].includes(opts.use)) usage('--use 应为 all|page');
+  if (!['all', 'page'].includes(opts.use)) usage('--use must be all|page');
   for (const [key, fallback, min, max] of [['limit', opts.kind === 'all' ? 12 : 6, 1, 30],['timeout', 12000, 1000, 120000], ['max-mb', 256, 1, 2048], ['download-timeout', 180000, 1000, 900000]]) {
     opts[key] = Number(opts[key] ?? fallback);
-    if (!Number.isInteger(opts[key]) || opts[key] < min || opts[key] > max) usage(`--${key} 应为 ${min}..${max} 的整数`);
+    if (!Number.isInteger(opts[key]) || opts[key] < min || opts[key] > max) usage(`--${key} must be an integer from ${min} to ${max}`);
   }
   opts.resolution ??= '1k';
-  if (!['1k', '2k', '4k', '8k'].includes(opts.resolution)) usage('--resolution 应为 1k|2k|4k|8k');
+  if (!['1k', '2k', '4k', '8k'].includes(opts.resolution)) usage('--resolution must be 1k|2k|4k|8k');
   opts['video-size'] ??= 'medium';
-  if (!['medium', 'small', 'preview', 'orig'].includes(opts['video-size'])) usage('--video-size 应为 medium|small|preview|orig');
+  if (!['medium', 'small', 'preview', 'orig'].includes(opts['video-size'])) usage('--video-size must be medium|small|preview|orig');
   opts.maps = (opts.maps ?? 'diffuse').split(',');
   if (opts.maps.includes('all') && opts.maps.length === 1) opts.maps = ['diffuse', 'roughness', 'normal'];
-  if (opts.maps.some(k => !['diffuse', 'roughness', 'normal'].includes(k))) usage('--maps 应为 diffuse,roughness,normal 或 all');
+  if (opts.maps.some(k => !['diffuse', 'roughness', 'normal'].includes(k))) usage('--maps must be diffuse,roughness,normal, or all');
   opts.maps = [...new Set(opts.maps)];
   opts.dir = path.resolve(opts.dir ?? (opts.out ? path.dirname(opts.out) : 'assets'));
   const defaultCache = path.resolve('.curate-cache.json');
@@ -128,7 +135,7 @@ export function parseArgs(argv) {
 const https = value => String(value).replace(/^http:\/\//, 'https://').replace(/^\/\//, 'https://');
 function httpUrl(value) {
   const u = new URL(value);
-  if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) throw new Error('仅支持不带凭据的 HTTP(S) URL');
+  if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) throw new Error('Only HTTP(S) URLs without credentials are supported');
   return u.href;
 }
 const apiUrl = (base, params) => { const u = new URL(base); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, String(v)); return u.href; };
@@ -170,11 +177,11 @@ const emptyCache = () => ({ version: 1, items: {}, catalogues: {} });
 async function readCache(file) {
   try {
     const data = JSON.parse(await fs.readFile(file, 'utf8'));
-    if (data.version !== 1 || !data.items || !data.catalogues) throw new Error('格式或版本不支持');
+    if (data.version !== 1 || !data.items || !data.catalogues) throw new Error('Unsupported cache format or version');
     return data;
   } catch (e) {
     if (e.code === 'ENOENT') return emptyCache();
-    throw new Error(`缓存 ${file} 无法读取：${e.message}；请用 --cache 指定新文件`);
+    throw new Error(`Cannot read cache ${file}: ${e.message}; use --cache to specify a new file`);
   }
 }
 async function replaceCache(temp, file) {
@@ -196,7 +203,7 @@ async function updateCache(file, fn) {
   while (true) {
     try { await fs.mkdir(lock); break; } catch (e) {
       if (e.code !== 'EEXIST') throw e;
-      if (Date.now() > deadline) throw new Error(`缓存正在使用：${lock}；若上次进程已退出，可移除锁目录后重试`);
+      if (Date.now() > deadline) throw new Error(`Cache is in use: ${lock}; if the previous process has exited, remove the lock directory and retry`);
       await new Promise(resolve => setTimeout(resolve, 60));
     }
   }
@@ -229,8 +236,8 @@ async function resolveTexture(item, opts) {
     roughness: selectMap(files, ['Rough', 'rough', 'Roughness'], opts.resolution),
     normal: selectMap(files, ['nor_gl', 'Normal', 'normal'], opts.resolution),
   };
-  if (!textureMaps.diffuse) throw new Error(`${item.sourceId} 没有可用 Diffuse JPG`);
-  return { ...item, textureMaps, textureUrl: textureMaps.diffuse.url, imageUrl: textureMaps.diffuse.url, normalConvention: 'OpenGL', tiling: '查看 previewUrl 并检查重复边缘；部分材质仅单轴重复' };
+  if (!textureMaps.diffuse) throw new Error(`${item.sourceId} has no available Diffuse JPG`);
+  return { ...item, textureMaps, textureUrl: textureMaps.diffuse.url, imageUrl: textureMaps.diffuse.url, normalConvention: 'OpenGL', tiling: 'Inspect previewUrl and check repeating edges; some materials tile on one axis only' };
 }
 async function searchPoly(query, limit, opts, type = 'textures') {
   const data = await catalogue(type, opts), terms = queryTerms(query);
@@ -307,7 +314,7 @@ async function resolveNasa(item, opts) {
   const data = await json(item.manifestUrl, opts);
   const urls = Array.isArray(data) ? data : (data.collection?.items ?? []).map(r => r.href);
   const url = selectNasaFile(urls, item.mediaType, opts['video-size']);
-  if (!url) throw new Error(`${item.sourceId} 无可下载的 ${item.mediaType} 文件`);
+  if (!url) throw new Error(`${item.sourceId} has no downloadable ${item.mediaType} file`);
   const alternates = item.mediaType === 'video' ? ['preview', 'small', 'mobile'].map(size => urls.find(u => u.includes(`~${size}.`) && /\.mp4$/i.test(u))).filter(Boolean) : ['large', 'medium', 'small'].map(size => urls.find(u => u.includes(`~${size}.`) && /\.(jpe?g|png)$/i.test(u))).filter(Boolean);
   return { ...item, downloadCandidates: [...new Set([url, ...alternates].map(https))], ...(item.mediaType === 'video' ? { videoUrl: https(url) } : { imageUrl: https(url) }) };
 }
@@ -381,7 +388,7 @@ async function searchJapan(query, limit, opts, kind = 'design') {
     // ColBase keeps a 3000px image at /slideshow/ beside the small /slideshow_s/; some items lack it, so the small one stays as fallback.
     const original = https(raw), large = original.replace('/slideshow_s/', '/slideshow/');
     const people = (c.contributor ?? []).filter(Boolean).slice(0, 2).join(' / ');
-    return [{ provider: 'japan', sourceId: c.id ?? x.id, kind, title: plain(c.title) || c.id, detail: [plain(c.titleEn), (c.temporal ?? []).at(-1), people].filter(Boolean).join(' · ').slice(0, 240), about: plain(c.description).slice(0, 300), license: JAPAN_RIGHTS[c.contentsRightsType], licenseUrl: 'https://jpsearch.go.jp/policy/available-rights-statements', attribution: c.database === 'cobas' ? `出典：ColBase（https://colbase.nich.go.jp/） · ${people}` : [people || c.provider, 'via Japan Search'].filter(Boolean).join(' · '), pageUrl: c.linkUrl ?? `https://jpsearch.go.jp/item/${c.id}`, imageUrl: large, previewUrl: https(c.thumbnailUrl?.[0] ?? raw), downloadCandidates: [...new Set([large, original])] }];
+    return [{ provider: 'japan', sourceId: c.id ?? x.id, kind, title: plain(c.title) || c.id, detail: [plain(c.titleEn), (c.temporal ?? []).at(-1), people].filter(Boolean).join(' · ').slice(0, 240), about: plain(c.description).slice(0, 300), license: JAPAN_RIGHTS[c.contentsRightsType], licenseUrl: 'https://jpsearch.go.jp/policy/available-rights-statements', attribution: c.database === 'cobas' ? `Source: ColBase (https://colbase.nich.go.jp/) · ${people}` : [people || c.provider, 'via Japan Search'].filter(Boolean).join(' · '), pageUrl: c.linkUrl ?? `https://jpsearch.go.jp/item/${c.id}`, imageUrl: large, previewUrl: https(c.thumbnailUrl?.[0] ?? raw), downloadCandidates: [...new Set([large, original])] }];
   });
 }
 async function searchRijks(query, limit, opts, kind = 'design') {
@@ -440,7 +447,7 @@ function searchJobs(query, opts) {
 }
 async function runSearch(input, opts) {
   const queries = input.split(/\s*\|\s*/).map(q => q.trim()).filter(Boolean);
-  if (!queries.length) usage('search 缺少关键词');
+  if (!queries.length) usage('search requires at least one query');
   const selected = queries.flatMap(query => searchJobs(query, opts).map(([label, fn]) => [queries.length > 1 ? `${label} "${query}"` : label, fn, query]));
   let filtered = 0;
   const results = await Promise.allSettled(selected.map(async ([label, fn, query]) => {
@@ -454,7 +461,7 @@ async function runSearch(input, opts) {
     filtered += before - items.length;
     items = items.map(({ matched, score, ...item }) => ({ ...item, use: item.use ?? rightsUse(item.license, item.licenseUrl), query }));
     if (opts.use === 'page') items = items.filter(item => item.use === 'page');
-    console.error(`[curate-media] ${label}: ${items.length} 项${before > items.length ? `（滤掉 ${before - items.length}）` : ''} (${Date.now() - start}ms)`);
+    console.error(`[curate-media] ${label}: ${items.length} items${before > items.length ? ` (${before - items.length} filtered)` : ''} (${Date.now() - start}ms)`);
     return { items, errors: value.errors ?? [] };
   }));
   const errors = results.flatMap((r, i) => r.status === 'rejected' ? [{ source: selected[i][0], message: r.reason.message }] : r.value.errors.map(message => ({ source: selected[i][0], message })));
@@ -465,7 +472,7 @@ async function runSearch(input, opts) {
   let items = await remember(picked, opts);
   let sheet;
   if (opts.sheet) ({ items, sheet } = await remoteSheet(items, opts));
-  const hint = items.length ? undefined : '零结果：每组只留一两个词，先搜地名或物名本身，或用 | 分开几种说法；--kind 换成 all';
+  const hint = items.length ? undefined : 'No results: use one or two terms per query, start with a place or object name, or separate alternate names with |; try --kind all';
   return { query: input, ...(queries.length > 1 ? { queries } : {}), kind: opts.kind, count: items.length, ...(hint ? { hint } : {}), filtered, cache: opts.cache, items, errors, ...sheet, failed: results.every(r => r.status === 'rejected') || (!items.length && errors.length > 0) };
 }
 async function targets(positional, opts) {
@@ -479,7 +486,7 @@ async function targets(positional, opts) {
   return [...new Set(tokens)].map(token => {
     if (/^[A-Z]\d+$/i.test(token) && Object.values(PREFIX).includes(token[0].toUpperCase())) {
       const item = cache.items[token.toUpperCase()];
-      if (!item) usage(`缓存中没有 ${token}；先 search，或用 --cache 选择原缓存`);
+      if (!item) usage(`No ${token} entry in cache; search first or use --cache to select the original cache`);
       return item;
     }
     try {
@@ -487,7 +494,7 @@ async function targets(positional, opts) {
       // A pasted result URL retains its source metadata whenever the workspace knows it.
       const known = Object.values(cache.items).find(x => [x.imageUrl, x.videoUrl, ...Object.values(x.textureMaps ?? {}).map(m => m?.url)].includes(url));
       return { ...known, directUrl: url, imageUrl: url, title: known?.title ?? path.basename(new URL(url).pathname), provider: known?.provider ?? 'url', use: known?.use ?? 'check', license: known?.license ?? 'Rights not verified (direct URL)', attribution: known?.attribution ?? 'Source supplied by user', pageUrl: known?.pageUrl ?? url, previewUrl: url };
-    } catch { usage(`无效编号或 URL：${token}`); }
+    } catch { usage(`Invalid ID or URL: ${token}`); }
   });
 }
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -496,11 +503,11 @@ async function writeSheet(items, dir, remote) {
   const cards = items.map(item => {
     const src = remote ? item.previewUrl ?? item.imageUrl : item.poster ?? item.saved;
     const href = remote ? src : src && path.relative(dir, src).split(path.sep).map(encodeURIComponent).join('/');
-    const image = href && !/\.(mp4|mov|webm)(?:\?|$)/i.test(href) ? `<img src="${escapeHtml(href)}" alt="${escapeHtml(item.title)}"><p class="size">加载中…</p>` : '<p>没有图片预览；请查看下载结果</p>';
-    return `<article>${image}<h2>${escapeHtml(item.ref ?? 'URL')} · ${escapeHtml(item.use ?? 'check')} · ${escapeHtml(item.map ?? item.kind)} · ${escapeHtml(item.title)}</h2><p>${escapeHtml(item.license)}</p><p>${escapeHtml(item.attribution)}</p><a href="${escapeHtml(item.pageUrl)}">来源记录</a>${item.integrity ? `<p>${escapeHtml(item.integrity)} · ${item.width ?? '?'} × ${item.height ?? '?'}</p>` : ''}</article>`;
+    const image = href && !/\.(mp4|mov|webm)(?:\?|$)/i.test(href) ? `<img src="${escapeHtml(href)}" alt="${escapeHtml(item.title)}"><p class="size">Loading…</p>` : '<p>No image preview; see the downloaded file.</p>';
+    return `<article>${image}<h2>${escapeHtml(item.ref ?? 'URL')} · ${escapeHtml(item.use ?? 'check')} · ${escapeHtml(item.map ?? item.kind)} · ${escapeHtml(item.title)}</h2><p>${escapeHtml(item.license)}</p><p>${escapeHtml(item.attribution)}</p><a href="${escapeHtml(item.pageUrl)}">Source record</a>${item.integrity ? `<p>${escapeHtml(item.integrity)} · ${item.width ?? '?'} × ${item.height ?? '?'}</p>` : ''}</article>`;
   }).join('\n');
   const file = path.join(dir, remote ? 'candidates.html' : 'sheet.html');
-  const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>素材候选联系表</title><style>body{font:15px/1.5 system-ui;margin:24px;background:#eee;color:#222}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}article{background:white;padding:16px;overflow-wrap:anywhere}img{width:100%;height:240px;object-fit:contain}h2{font-size:17px;line-height:1.4}.error{color:#a00}</style><h1>素材候选 · ${items.length} 项</h1><p>${remote ? '远程预览：宽高为预览文件尺寸，原图尺寸在下载结果中。' : '本地素材：解码结果与真实宽高见各项说明。'}</p><main>${cards}</main><script>for(const img of document.images){const label=img.nextElementSibling;function check(){label.textContent=img.naturalWidth?img.naturalWidth+' × '+img.naturalHeight:'加载失败';if(!img.naturalWidth)label.className='error'}img.addEventListener('load',check);img.addEventListener('error',check);if(img.complete)check()}</script></html>`;
+  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Media candidates</title><style>body{font:15px/1.5 system-ui;margin:24px;background:#eee;color:#222}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}article{background:white;padding:16px;overflow-wrap:anywhere}img{width:100%;height:240px;object-fit:contain}h2{font-size:17px;line-height:1.4}.error{color:#a00}</style><h1>Media candidates · ${items.length} items</h1><p>${remote ? 'Remote preview: dimensions are for the preview file; original dimensions appear in the download results.' : 'Local assets: decoding results and actual dimensions are listed for each item.'}</p><main>${cards}</main><script>for(const img of document.images){const label=img.nextElementSibling;function check(){label.textContent=img.naturalWidth?img.naturalWidth+' × '+img.naturalHeight:'Load failed';if(!img.naturalWidth)label.className='error'}img.addEventListener('load',check);img.addEventListener('error',check);if(img.complete)check()}</script></html>`;
   await fs.writeFile(file, html); return file;
 }
 async function hasTool(name) { try { await exec(name, ['-version'], { timeout: 5000, maxBuffer: 100000 }); return true; } catch { return false; } }
@@ -531,7 +538,7 @@ export function describePixels(buf, n = 48) {
 }
 async function lookAt(file, info) {
   const { stdout } = await exec('ffmpeg', ['-nostdin', '-v', 'error', '-i', file, '-frames:v', '1', '-vf', 'scale=48:48:flags=area,format=rgb24', '-f', 'rawvideo', 'pipe:1'], { encoding: 'buffer', timeout: 20000, maxBuffer: 100000 });
-  if (stdout.length < 48 * 48 * 3) throw new Error('预览无法解码');
+  if (stdout.length < 48 * 48 * 3) throw new Error('Preview could not be decoded');
   return { ...describePixels(stdout), ratio: +(info.width / info.height).toFixed(2) };
 }
 const FONTS = ['/System/Library/Fonts/Supplemental/Arial.ttf', '/System/Library/Fonts/Helvetica.ttc', '/Library/Fonts/Arial.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/dejavu/DejaVuSans.ttf', '/usr/share/fonts/TTF/DejaVuSans.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf', 'C:/Windows/Fonts/arial.ttf', 'C:/Windows/Fonts/segoeui.ttf'];
@@ -554,7 +561,7 @@ async function contactSheet(cells, file) {
 const sizeLabel = item => item.originalWidth && item.originalHeight ? `${item.originalWidth}x${item.originalHeight}` : item.width && item.height ? `${item.width}x${item.height}` : '';
 async function remoteSheet(items, opts) {
   const html = await writeSheet(items, opts.dir, true);
-  if (!(await hasTool('ffmpeg')) || !(await hasTool('ffprobe'))) return { items, sheet: { sheet: html, sheetWarnings: ['缺少 ffmpeg/ffprobe，没有联系表 PNG 和 look；打开 HTML 联系表挑选'] } };
+  if (!(await hasTool('ffmpeg')) || !(await hasTool('ffprobe'))) return { items, sheet: { sheet: html, sheetWarnings: ['ffmpeg/ffprobe unavailable; no PNG contact sheet or look data was produced. Choose items from the HTML contact sheet.'] } };
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'oil-curate-'));
   try {
     const looked = await pool(items, async (item, i) => {
@@ -565,11 +572,11 @@ async function remoteSheet(items, opts) {
     }, 6);
     const out = items.map((item, i) => looked[i].status !== 'fulfilled' ? { ...item, look: null, lookError: looked[i].reason.message } : { ...item, look: looked[i].value.look, ...(!item.originalWidth && item.previewUrl === item.imageUrl ? { originalWidth: looked[i].value.size.width, originalHeight: looked[i].value.size.height } : {}) });
     const cells = out.flatMap((item, i) => looked[i].status === 'fulfilled' ? [{ src: looked[i].value.file, top: `${item.ref ?? 'URL'}  ${item.use ?? ''}  ${sizeLabel(item)}`, bottom: `${item.provider} - ${/[a-z]{3}/i.test(labelText(item.title)) ? item.title : item.detail}` }] : []);
-    const warnings = out.filter(x => x.lookError).map(x => `${x.ref ?? x.imageUrl}: 预览下载失败，未进 PNG：${x.lookError}`);
+    const warnings = out.filter(x => x.lookError).map(x => `${x.ref ?? x.imageUrl}: preview download failed and was omitted from the PNG: ${x.lookError}`);
     if (!cells.length) return { items: out, sheet: { sheet: html, sheetWarnings: warnings } };
     const png = await contactSheet(cells, path.join(opts.dir, 'candidates.png'));
-    if (!png.labelled) warnings.push('ffmpeg 无法写字，PNG 没有编号；格子按 items 中有 look 的条目从左到右、从上到下排列');
-    console.error(`[curate-media] 联系表图片：${png.file}（直接读这张图挑选）`);
+    if (!png.labelled) warnings.push('ffmpeg could not draw labels, so the PNG has no IDs; tiles are ordered left-to-right, top-to-bottom among items with look data');
+    console.error(`[curate-media] Contact sheet image: ${png.file} (choose directly from this image)`);
     return { items: out, sheet: { sheet: html, sheetImage: png.file, ...(warnings.length ? { sheetWarnings: warnings } : {}) } };
   } finally { await fs.rm(temp, { recursive: true, force: true }); }
 }
@@ -580,43 +587,43 @@ export function sniff(buffer) {
   if (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return { ext: '.webp', video: false };
   if (buffer.toString('ascii', 4, 8) === 'ftyp') return { ext: buffer.toString('ascii', 8, 12).startsWith('qt') ? '.mov' : '.mp4', video: true };
   if (buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) return { ext: '.webm', video: true };
-  throw new Error('响应不是支持的图片或视频；可能是 HTML、JSON 错误页或损坏的文件');
+  throw new Error('Response is not a supported image or video; it may be HTML, a JSON error page, or a damaged file');
 }
 async function download(url, temp, opts, expected) {
   const res = await fetch(httpUrl(url), { headers: headersFor(url), signal: AbortSignal.timeout(opts['download-timeout']) });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
   const max = opts['max-mb'] * 1024 * 1024, length = Number(res.headers.get('content-length'));
-  if (length > max) { await res.body?.cancel(); throw new Error(`文件超过 --max-mb ${opts['max-mb']}`); }
-  if (/text\/html|application\/json/.test(res.headers.get('content-type') ?? '')) { await res.body?.cancel(); throw new Error('响应是错误页或元数据，不是媒体文件'); }
+  if (length > max) { await res.body?.cancel(); throw new Error(`File exceeds --max-mb ${opts['max-mb']}`); }
+  if (/text\/html|application\/json/.test(res.headers.get('content-type') ?? '')) { await res.body?.cancel(); throw new Error('Response is an error page or metadata, not a media file'); }
   const handle = await fs.open(temp, 'wx'); let bytes = 0, head = Buffer.alloc(0); const md5 = createHash('md5');
   try {
     for await (const chunk of res.body) {
-      bytes += chunk.length; if (bytes > max) throw new Error(`文件超过 --max-mb ${opts['max-mb']}`);
+      bytes += chunk.length; if (bytes > max) throw new Error(`File exceeds --max-mb ${opts['max-mb']}`);
       if (head.length < 32) head = Buffer.concat([head, Buffer.from(chunk)]).subarray(0, 32);
       md5.update(chunk); await handle.writeFile(chunk);
     }
   } finally { await handle.close(); }
-  if (!bytes || (length && !res.headers.get('content-encoding') && bytes !== length)) throw new Error('文件为空或传输不完整');
-  if (expected?.size && bytes !== expected.size) throw new Error(`文件大小不符：${bytes}，预期 ${expected.size}`);
-  const digest = md5.digest('hex'); if (expected?.md5 && digest !== expected.md5) throw new Error('MD5 校验失败');
+  if (!bytes || (length && !res.headers.get('content-encoding') && bytes !== length)) throw new Error('File is empty or the transfer is incomplete');
+  if (expected?.size && bytes !== expected.size) throw new Error(`File size mismatch: got ${bytes}, expected ${expected.size}`);
+  const digest = md5.digest('hex'); if (expected?.md5 && digest !== expected.md5) throw new Error('MD5 checksum failed');
   return { bytes, md5: digest, ...sniff(head) };
 }
 async function inspect(file, tools, full) {
-  if (!tools.ffprobe) return { integrity: 'signature-and-length-only', warnings: ['缺少 ffprobe，尚未检查真实宽高'] };
+  if (!tools.ffprobe) return { integrity: 'signature-and-length-only', warnings: ['ffprobe unavailable; actual dimensions were not checked'] };
   const { stdout } = await exec('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,codec_name:format=duration', '-of', 'json', file], { timeout: 20000, maxBuffer: 100000 });
   const data = JSON.parse(stdout), stream = data.streams?.[0];
-  if (!stream?.width || !stream?.height) throw new Error('没有可解码的图像/视频流');
+  if (!stream?.width || !stream?.height) throw new Error('No decodable image/video stream was found');
   if (full && tools.ffmpeg) await exec('ffmpeg', ['-nostdin', '-v', 'error', '-xerror', '-i', file, '-map', '0:v:0', '-f', 'null', '-'], { timeout: 120000, maxBuffer: 1000000 });
-  return { width: stream.width, height: stream.height, codec: stream.codec_name, duration: Number(data.format?.duration) || undefined, integrity: full && tools.ffmpeg ? 'full-decode' : 'probed', warnings: full && !tools.ffmpeg ? ['缺少 ffmpeg，尚未完整解码'] : [] };
+  return { width: stream.width, height: stream.height, codec: stream.codec_name, duration: Number(data.format?.duration) || undefined, integrity: full && tools.ffmpeg ? 'full-decode' : 'probed', warnings: full && !tools.ffmpeg ? ['ffmpeg unavailable; full decoding was not completed'] : [] };
 }
 const safeName = s => String(s ?? 'media').replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 90) || 'media';
 // Reserve the destination atomically; repeated downloads get suffixes instead of overwriting.
 async function deliver(temp, wanted, explicit = false) {
   for (let i = 0; i < 1000; i++) {
     const p = path.parse(wanted), file = i ? path.join(p.dir, `${p.name}-${i}${p.ext}`) : wanted;
-    try { await fs.copyFile(temp, file, fs.constants.COPYFILE_EXCL); return file; } catch (e) { if (e.code !== 'EEXIST') throw e; if (explicit) throw new Error(`文件已存在：${file}；请换一个 --out 文件名`); }
+    try { await fs.copyFile(temp, file, fs.constants.COPYFILE_EXCL); return file; } catch (e) { if (e.code !== 'EEXIST') throw e; if (explicit) throw new Error(`File already exists: ${file}; choose a different --out filename`); }
   }
-  throw new Error('文件名冲突过多');
+  throw new Error('Too many filename conflicts');
 }
 const mdText = s => String(s ?? '').replace(/[\r\n]+/g, ' ').replace(/[`\[\]<>]/g, '');
 async function logSources(records, note) {
@@ -631,7 +638,7 @@ async function logSources(records, note) {
 }
 async function resolveIIIF(item, opts) {
   const info = await json(item.iiifInfoUrl, opts);
-  if (!info.width || !info.height) throw new Error('IIIF 没有有效的原图尺寸');
+  if (!info.width || !info.height) throw new Error('IIIF did not provide valid original image dimensions');
   const base = iiifBase(item.iiifInfoUrl);
   const imageUrl = Math.max(info.width, info.height) <= 1600 ? `${base}/full/full/0/default.jpg` : `${base}/full/!1600,1600/0/default.jpg`;
   return { ...item, imageUrl, originalWidth: info.width, originalHeight: info.height };
@@ -642,12 +649,12 @@ async function localSheet(records, dir) {
   for (const r of records) {
     const src = r.poster ?? (r.video ? null : r.saved); if (!src) continue;
     try { r.look = await lookAt(src, await inspect(src, { ffprobe: true }, false)); cells.push({ src, top: `${r.ref ?? 'URL'}  ${r.use}  ${r.width && r.height ? `${r.width}x${r.height}` : ''}`, bottom: path.basename(r.saved) }); }
-    catch (e) { r.warnings.push(`look 失败：${e.message}`); }
+    catch (e) { r.warnings.push(`look failed: ${e.message}`); }
   }
   return cells.length ? (await contactSheet(cells, path.join(dir, 'sheet.png'))).file : undefined;
 }
 async function runFetch(items, opts) {
-  if (opts.out && (items.length !== 1 || (items[0].kind === 'texture' && !items[0].directUrl && opts.maps.length > 1))) usage('--out 只支持单文件；批量拉取用 --dir assets');
+  if (opts.out && (items.length !== 1 || (items[0].kind === 'texture' && !items[0].directUrl && opts.maps.length > 1))) usage('--out supports one file only; use --dir assets for batch downloads');
   await fs.mkdir(opts.dir, { recursive: true });
   const tools = { ffmpeg: await hasTool('ffmpeg'), ffprobe: await hasTool('ffprobe') };
   const tasks = [], errors = [], records = [];
@@ -659,7 +666,7 @@ async function runFetch(items, opts) {
       if (item.kind === 'texture' && !item.directUrl) {
         for (const map of opts.maps) {
           const file = item.textureMaps[map];
-          if (!file) { errors.push({ ref: item.ref, map, message: `没有可用 ${map} JPG` }); continue; }
+          if (!file) { errors.push({ ref: item.ref, map, message: `No ${map} JPG is available` }); continue; }
           tasks.push({ item, map, url: file.url, expected: file });
         }
       } else tasks.push({ item, url: item.directUrl ?? item.videoUrl ?? item.imageUrl });
@@ -678,20 +685,20 @@ async function runFetch(items, opts) {
       const inspection = await inspect(temp, tools, opts.sheet);
       const filename = `${safeName(item.ref ?? item.provider)}-${safeName(item.sourceId ?? item.title)}${map ? '-' + map + '-' + expected.resolution : ''}${received.ext}`;
       const out = opts.out ? path.resolve(opts.out) : path.join(opts.dir, filename);
-      if (opts.out && ![received.ext, ...(received.ext === '.jpg' ? ['.jpeg'] : [])].includes(path.extname(out).toLowerCase())) throw new Error(`--out 后缀与实际文件格式不一致，应为 ${received.ext}`);
+      if (opts.out && ![received.ext, ...(received.ext === '.jpg' ? ['.jpeg'] : [])].includes(path.extname(out).toLowerCase())) throw new Error(`--out extension does not match the actual file format; expected ${received.ext}`);
       const saved = await deliver(temp, out, Boolean(opts.out));
       result = { ref: item.ref, provider: item.provider, sourceId: item.sourceId, kind: item.kind, use: item.use ?? rightsUse(item.license, item.licenseUrl), title: item.title, map, resolution: expected?.resolution, url, saved, pageUrl: item.pageUrl, license: item.license, licenseUrl: item.licenseUrl, attribution: item.attribution, originalWidth: item.originalWidth, originalHeight: item.originalHeight, ...(map === 'normal' ? { normalConvention: item.normalConvention } : {}), ...received, ...inspection };
-      if (!received.video && Math.max(result.width ?? 9999, result.height ?? 9999) < 1000) result.warnings.push(`尺寸偏小（${result.width}x${result.height}），只适合小图位`);
-      if (result.use === 'reference') result.warnings.push('仅作生图参考：授权不允许放进页面，放在不上线的目录');
-      if (recovery.length) result.warnings.push(`已回退到可用版本；之前失败：${recovery.join('; ')}`);
+      if (!received.video && Math.max(result.width ?? 9999, result.height ?? 9999) < 1000) result.warnings.push(`Small dimensions (${result.width}x${result.height}); suitable only for a small image slot`);
+      if (result.use === 'reference') result.warnings.push('Generation reference only: the license does not permit use on the page; keep it in a non-published directory');
+      if (recovery.length) result.warnings.push(`Fell back to an available variant; earlier failures: ${recovery.join('; ')}`);
       if (received.video) {
-        if (!tools.ffmpeg) result.warnings.push('缺少 ffmpeg，poster 未生成');
+        if (!tools.ffmpeg) result.warnings.push('ffmpeg unavailable; poster was not generated');
         else {
           const posterTemp = path.join(opts.dir, `.${randomUUID()}.jpg`);
           try {
             await exec('ffmpeg', ['-nostdin', '-v', 'error', '-xerror', '-i', saved, '-frames:v', '1', '-q:v', '2', posterTemp], { timeout: 30000, maxBuffer: 100000 });
             result.poster = await deliver(posterTemp, saved.replace(/\.[^.]+$/, '-poster.jpg'));
-          } catch (e) { result.warnings.push(`poster 失败：${e.message}`); }
+          } catch (e) { result.warnings.push(`Poster generation failed: ${e.message}`); }
           finally { await fs.rm(posterTemp, { force: true }); }
         }
       }
@@ -701,7 +708,7 @@ async function runFetch(items, opts) {
   });
   settled.forEach((r, i) => { if (r.status === 'fulfilled') records.push(r.value); else errors.push({ ref: tasks[i].item.ref, url: tasks[i].url, message: r.reason.message }); });
   await logSources(records, opts.note);
-  for (const r of records) if ((opts.sheet && r.integrity !== 'full-decode') || (r.video && !r.poster)) errors.push({ ref: r.ref, saved: r.saved, message: r.warnings.join('; ') || '检查或 poster 未完成' });
+  for (const r of records) if ((opts.sheet && r.integrity !== 'full-decode') || (r.video && !r.poster)) errors.push({ ref: r.ref, saved: r.saved, message: r.warnings.join('; ') || 'Inspection or poster generation was not completed' });
   const sheet = opts.sheet ? await writeSheet(records, opts.dir, false) : undefined;
   const sheetImage = opts.sheet && tools.ffmpeg && tools.ffprobe ? await localSheet(records, opts.dir) : undefined;
   return { count: records.length, files: records, errors, ...(sheet ? { sheet } : {}), ...(sheetImage ? { sheetImage } : {}), ...(records.length === 1 ? { saved: records[0].saved, bytes: records[0].bytes } : {}), failed: errors.length > 0 };

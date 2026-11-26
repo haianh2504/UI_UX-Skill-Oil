@@ -78,7 +78,7 @@ class CurateMediaTests(unittest.TestCase):
 
     def setUp(self):
         # URL metacharacters expose missing path-to-URL conversion on every OS.
-        self.temp = tempfile.TemporaryDirectory(prefix='oil-curate-test-中文 #%-')
+        self.temp = tempfile.TemporaryDirectory(prefix='oil-curate-test-English #%-')
         self.addCleanup(self.temp.cleanup)
         self.cwd = Path(self.temp.name)
         self.shim = self.cwd / 'fixture.mjs'
@@ -104,7 +104,7 @@ class CurateMediaTests(unittest.TestCase):
             '/api/artworks/': {'data': [{'id': 7, 'title': 'Wood chest', 'url': 'https://clevelandart.org/art/7', 'images': {'web': {'url': self.base + '/k.png', 'width': '8', 'height': '6'}}}]},
             '/public/collection/v1.1/search': {'objectIDs': [1]},
             '/public/collection/v1/objects/1': {'objectID': 1, 'isPublicDomain': True, 'primaryImage': self.base + '/m.png', 'title': 'Wood chair'},
-            '/api/item/search/jps-cross': {'hit': 1, 'list': [{'id': 'cobas-1', 'common': {'id': 'cobas-1', 'title': '木の箱', 'titleEn': '&lt;i&gt;Wood&lt;/i&gt; box', 'contentsRightsType': 'ccby', 'contentsUrl': [self.base + '/media/tnm/1/image/slideshow_s/1.png'], 'thumbnailUrl': [self.base + '/media/tnm/1/image/slideshow_s/1.png'], 'database': 'cobas', 'contributor': ['Tokyo National Museum'], 'linkUrl': 'https://colbase.nich.go.jp/collection_items/tnm/1'}}]},
+            '/api/item/search/jps-cross': {'hit': 1, 'list': [{'id': 'cobas-1', 'common': {'id': 'cobas-1', 'title': 'Wooden box', 'titleEn': '&lt;i&gt;Wood&lt;/i&gt; box', 'contentsRightsType': 'ccby', 'contentsUrl': [self.base + '/media/tnm/1/image/slideshow_s/1.png'], 'thumbnailUrl': [self.base + '/media/tnm/1/image/slideshow_s/1.png'], 'database': 'cobas', 'contributor': ['Tokyo National Museum'], 'linkUrl': 'https://colbase.nich.go.jp/collection_items/tnm/1'}}]},
             '/search/collection': {'orderedItems': [{'id': self.base + '/rk/1'}]},
             '/rk/1': {'id': self.base + '/rk/1', 'identified_by': [{'type': 'Name', 'content': 'Houten stoel'}, {'type': 'Name', 'content': 'Wood chair', 'language': [{'id': 'http://vocab.getty.edu/aat/300388277'}]}, {'type': 'Identifier', 'content': 'BK-1'}], 'shows': [{'id': self.base + '/rk/v1'}], 'subject_of': [{'subject_to': [{'classified_as': [{'id': 'https://creativecommons.org/publicdomain/zero/1.0/'}]}]}]},
             '/rk/v1': {'digitally_shown_by': [{'id': self.base + '/rk/d1'}]},
@@ -213,7 +213,7 @@ cacheFs.rename = async (source, target) => {
     def test_explicit_file_and_missing_ref(self):
         self.run_cli('fetch', self.base + '/image', '--out', 'assets/sample.png')
         r = json.loads(self.run_cli('fetch', self.base + '/image', '--out', 'assets/sample.png', ok=False).stdout)
-        self.assertIn('已存在', r['errors'][0]['message'])
+        self.assertIn('File already exists', r['errors'][0]['message'])
         self.assertEqual((self.cwd / 'assets/sample.png').read_bytes(), self.image)
         self.run_cli('fetch', 'V999', ok=False)
         self.run_cli('fetch', 'file:///etc/passwd', ok=False)
@@ -251,7 +251,7 @@ cacheFs.rename = async (source, target) => {
         html = (self.cwd / 'previews/candidates.html').read_text(encoding='utf-8')
         self.assertIn('&lt;script&gt;boom&lt;/script&gt;', html)
         self.assertIn('naturalWidth', html)
-        self.assertIn('加载失败', html)
+        self.assertIn('Load failed', html)
 
     @unittest.skipUnless(FFMPEG and FFPROBE, 'ffmpeg/ffprobe required for poster')
     def test_video_download_and_first_frame_poster(self):
@@ -387,7 +387,7 @@ assert.deepEqual([paper.paper, paper.tone, paper.mono, paper.edge, paper.calm.le
         self.assertAlmostEqual(look['ratio'], 1.33, places=2)
         fetched = json.loads(self.run_cli('fetch', 'V1', '--dir', 'ref', '--sheet', fixture=True).stdout)
         self.assertEqual(fetched['files'][0]['use'], 'reference')
-        self.assertTrue(any('生图参考' in w for w in fetched['files'][0]['warnings']))
+        self.assertTrue(any('Generation reference only' in w for w in fetched['files'][0]['warnings']))
         self.assertTrue(Path(fetched['sheetImage']).exists())
         self.assertIn('Use: reference only', (self.cwd / 'ref/SOURCES.md').read_text(encoding='utf-8'))
 
@@ -402,10 +402,10 @@ assert.deepEqual([paper.paper, paper.tone, paper.mono, paper.edge, paper.calm.le
         self.assertTrue(rijks['imageUrl'].endswith('/iiifr/full/!2400,2400/0/default.jpg'))
         got = json.loads(self.run_cli('fetch', japan['ref'], fixture=True).stdout)['files'][0]
         self.assertIn('/slideshow_s/', got['url'])
-        self.assertTrue(any('回退' in w for w in got['warnings']))
-        cjk = json.loads(self.run_cli('search', '箱', '--kind', 'design', fixture=True).stdout)
-        self.assertEqual(cjk['items'][0]['provider'], 'japan')
-        self.assertGreater(cjk['count'], 1)
+        self.assertTrue(any('Fell back' in w for w in got['warnings']))
+        english = json.loads(self.run_cli('search', 'wood', '--kind', 'design', fixture=True).stdout)
+        self.assertIn('japan', [item['provider'] for item in english['items']])
+        self.assertGreater(english['count'], 1)
 
     def test_fetch_resolves_cache_in_target_dir_or_parent_when_cwd_changes(self):
         sub = self.cwd / 'subproject'

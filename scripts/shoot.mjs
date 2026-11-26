@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 给设计小样截图、录屏和做基本检查。只依赖 Node 22+ 和本机的 Chrome / Chromium / Edge。
-// 用法见 references/tools.md；`node shoot.mjs --help` 打印同样的说明。
+// Capture design prototypes, record interactions, and perform basic checks. Requires only Node 22+ and local Chrome / Chromium / Edge.
+// See references/tools.md for usage; `node shoot.mjs --help` prints the same instructions.
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -11,123 +11,123 @@ import { fileURLToPath } from "node:url";
 
 import { createChrome } from "./chrome.mjs";
 
-const HELP = `常用命令：
+const HELP = `Common commands:
   node scripts/shoot.mjs page.html --size desktop --out shots
   node scripts/shoot.mjs page.html --size desktop --steps "click .nav button; wait 300" --out shots
   node scripts/shoot.mjs page.html --size desktop --frames 8 --steps "send: click text=Send" --out evidence
 
-用法：node shoot.mjs <页面地址、文件、manifest.json 或目录> [...] [选项]
-多个本地 HTML 也可用逗号分隔；多目标共用服务器和浏览器，默认生成带名称的 sheet.png。
+Usage: node shoot.mjs <page URL, file, manifest.json, or directory> [...] [options]
+Separate multiple local HTML files with commas. Targets share a server and browser; a named sheet.png is created by default.
 
-  --out <目录>          输出目录，默认 ./shots
-  --root <目录>         本地页面的静态服务根目录，默认按页面和 cwd 推断；共享资源用项目根
-  --size <尺寸,...>     默认 390x844；desktop=1440x900，phone/mobile=390x844，可混用数字尺寸
-  --states <a,b,...>    依次用 ?state=<名字> 打开并各截一张；页面本来就读这个参数时才用，交互后的画面用 --steps
-  --param <名字>        状态参数名，默认 state
-  --query <查询参数>    给地址加参数，例如 --query "a=1&b=2"；可和 --states 一起用
-  --zoom <倍数,...>     默认 1；例如 --zoom 1,2，每个倍数各出一套；配 --evidence 时覆盖默认截图倍数
-  --full                截整页，默认只截视口；页面在内部容器里滚动或有贴住视口的固定外壳时会提示改截视口
-  --selector <选择器>   只截匹配元素的区域，自动滚入视口；不与 --full、--record、--frames、--motion、--entry、--evidence 同用
-  --thumb               快速缩略图：按 0.5 倍分辨率截视口，缩短等待并跳过可读性检查
-  --mask                另截一份遮掉全部文字的版本
-  --sheet               把状态拼成并排图，配合 --mask 再拼遮字版
-  --no-sheet            多目标截图时不自动生成 sheet.png
-  --mark "1=<选择器>;..." 给匹配的元素画框和编号，另出标注版；不写编号时按顺序编号
-  --steps "<动作>"      可写多次，每组从重新打开的页面开始；组名前可写任意文字和冒号："编辑并保存: click .save"
-  --record              每组录屏并留最后一个变化动作的三帧；无名组沿用 record.mp4、motion-start/mid/end.jpg
-  --entry               配合 --record 或 --frames，先取帧再打开页面，捕捉首次出场
-  --hold <毫秒>         动作结束后再录多久，默认 1200
-  --motion              探测首次进入、动作反馈、首屏滚动和从头滚到底的动效；单屏跳过滚动
-  --evidence            一次取齐状态截图、并排图和遮字并排图、首状态 2 倍图、动效探测、
-                        首次出场录屏和每组动作录屏；显式 --zoom 按倍数截每个状态；一项失败仍继续
-  --compare <参考图>    截图与 png/jpg/webp 参考图出四格对比和九宫格差异报告
-  --wait <毫秒>         页面加载后等待时间，默认 400；截图另等有限动画，最多 2 秒
-  --timeout-scale <倍数> 整体放宽协议、启动和编码超时，例如 --timeout-scale 2；默认 1
-  --dry-run             只检查选项和动作写法，输出解析 JSON，不启动浏览器
-  --stitch <图片>       拼图，不需要页面：可写多次，每张后面可接 --label <标注>；输出 stitch.png，--columns <列数> 默认 2
-  --match-width <像素>  跟在各张 --stitch 后，填同一共有元素在该原图里的像素宽；统一到首图元素宽，所有图都要填
-  --scale <倍数>        跟在 --stitch 后，显式缩放该图，未填的为 1；不与 --match-width 混用
-  --crop <x,y,宽,高>   拼图统一缩放后，从每张图左上角起裁同一矩形；全局只写一次，不含标注，超出任一图时报错
-  --frames <帧数>       只出 motion[-组名]-sequence.png：均匀取 2–120 帧并标时间，不编码视频；加 --record 才同时出视频
-                        默认最多 4 列，--columns 可改；--evidence 配 --frames 也用序列图代替视频
+  --out <directory>       Output directory; default: ./shots.
+  --root <directory>      Static-server root for local pages; inferred from the page and cwd by default. Use the project root for shared assets.
+  --size <size,...>       Default: 390x844; desktop=1440x900, phone/mobile=390x844. Numeric sizes can also be mixed in.
+  --states <a,b,...>      Open each state in sequence using ?state=<name> and capture it. Use only if the page reads this parameter; use --steps for interaction states.
+  --param <name>          State parameter name; default: state.
+  --query <query>         Add query parameters, e.g. --query "a=1&b=2"; can be used with --states.
+  --zoom <factor,...>     Default: 1. For example, --zoom 1,2 creates a set at each scale; with --evidence it overrides default screenshot scales.
+  --full                  Capture the full page; default is viewport only. Internal scrolling or fixed shells may warrant viewport capture instead.
+  --selector <selector>   Capture only a matching element, scrolling it into view. Incompatible with --full, --record, --frames, --motion, --entry, and --evidence.
+  --thumb                 Quick thumbnail: capture viewport at 0.5 resolution, wait less, and skip readability checks.
+  --mask                  Also capture a version with all text masked.
+  --sheet                 Arrange states side by side; with --mask, also create a text-masked sheet.
+  --no-sheet              Do not automatically create sheet.png when capturing multiple targets.
+  --mark "1=<selector>;..." Draw boxes and numbers around matching elements and create an annotated version; number in order if omitted.
+  --steps "<actions>"     May be repeated; each group starts from a reopened page. Prefix a group with any label and colon, e.g. "Edit and save: click .save".
+  --record                Record each group and keep three frames around its last changing action; unnamed group uses record.mp4 and motion-start/mid/end.jpg.
+  --entry                 With --record or --frames, capture frames before opening the page to record the initial entrance.
+  --hold <ms>             Additional recording time after actions; default: 1200.
+  --motion                Detect entrance, action feedback, hero scrolling, and full-page scroll motion; skip scrolling on one-screen pages.
+  --evidence              Capture state screenshots, regular and masked sheets, a 2x first-state image, motion checks,
+                          an entrance recording, and a recording for each action group. Explicit --zoom captures each state at each scale; continue after individual failures.
+  --compare <reference>   Compare a screenshot with a png/jpg/webp reference using a four-panel view and nine-cell difference report.
+  --wait <ms>             Wait after page load; default: 400. Also wait for finite animations, up to 2 seconds.
+  --timeout-scale <factor> Extend protocol, startup, and encoding timeouts overall, e.g. --timeout-scale 2; default: 1.
+  --dry-run               Validate options and action syntax, print parsed JSON, and do not start a browser.
+  --stitch <image>        Stitch images without opening a page; repeat as needed and optionally follow each with --label <label>. Output stitch.png; default --columns: 2.
+  --match-width <pixels>  After each --stitch, give the shared element's pixel width in that original image. Scale all images to the first image's element width; required for every image.
+  --scale <factor>        After --stitch, explicitly scale an image; default: 1. Cannot be combined with --match-width.
+  --crop <x,y,w,h>       After uniform stitching scale, crop the same rectangle from the top-left of each image. Set once globally, excluding labels; errors if it exceeds any image.
+  --frames <count>       Create only motion[-group]-sequence.png with 2–120 evenly sampled, timestamped frames; encode video only with --record.
+                          Default maximum: 4 columns; set --columns to change. With --evidence, --frames also replaces video with a sequence image.
 
-同一比例并排对照（图片路径有空格时加引号）：
-  node scripts/shoot.mjs --stitch ref.png --match-width 240px --label 参考 --stitch shot.png --match-width 300 --label 当前 --crop "0,0,800,600" --out shots
+Side-by-side comparisons at a shared scale (quote image paths containing spaces):
+  node scripts/shoot.mjs --stitch ref.png --match-width 240px --label Reference --stitch shot.png --match-width 300 --label Current --crop "0,0,800,600" --out shots
   node scripts/shoot.mjs --stitch ref.png --scale 1 --stitch shot.png --scale 80% --crop "0 0 800 600" --out shots
-  --match-width 量的是原图中的共有元素，不是整张图片宽；工具不自动识别元素。
-  --scale 接受 0.8、0.8x、80% 或 4/5；--crop 接受逗号、空格或 × 分隔，数值可带 px。
-  先统一比例，再按 --crop 裁切，最后整组一起缩小到预览尺寸；不会把每张图各自拉成等宽。
-  不写 --match-width / --scale / --crop 时保留原拼图方式：每张图各自等比缩小。report.json 记录实际缩放与裁切。
+  --match-width refers to the shared element in each original image, not the whole image width; the tool does not detect elements automatically.
+  --scale accepts 0.8, 0.8x, 80%, or 4/5. --crop accepts comma, space, or × separators; values may include px.
+  First normalize scale, then apply --crop, then reduce the entire group to preview size; images are not independently stretched to equal widths.
+  Without --match-width / --scale / --crop, preserve the original stitching behavior: scale each image proportionally. report.json records actual scaling and cropping.
 
-动作写法（用分号分隔；引号、方括号、圆括号里的分号不拆）：
-  click <选择器> | hover <选择器> | dblclick <选择器> | waitfor <选择器>
-  drag <选择器> <dx> <dy>，例如 drag .tiles .paper 240 0
-  type <选择器> <文字>，例如 type [aria-label="Message box"] "hello world"
-  type 在当前光标处插入文字；fill 先清空原内容，再填入文字并触发 input 和 change。
-  fill <选择器> <文字>，例如 fill #message "hello world"
-  type 和 fill 的选择器是第一个词，后代选择器可包引号：fill ".form input" hello
-  select <选择器> <值或可见文字>，例如 select #country "China"
-  key <按键或组合键>，例如 key ControlOrMeta+A；macOS 用 Meta，其他用 Control
-  scroll <dy> | wait <时间>，例如 wait450、wait 450ms、wait 0.5s
-  waitfor 最多等 5 秒，等元素出现并可见。
-  别名：doubleclick=dblclick，press=key，sleep=wait。
+Action syntax (separate actions with semicolons; semicolons inside quotes, square brackets, or parentheses are not separators):
+  click <selector> | hover <selector> | dblclick <selector> | waitfor <selector>
+  drag <selector> <dx> <dy>, e.g. drag .tiles .paper 240 0
+  type <selector> <text>, e.g. type [aria-label="Message box"] "hello world"
+  type inserts text at the current cursor; fill clears the existing value, enters text, and fires input and change.
+  fill <selector> <text>, e.g. fill #message "hello world"
+  For type/fill, the selector is the first token. Quote descendant selectors: fill ".form input" hello
+  select <selector> <value or visible text>, e.g. select #country "China"
+  key <key or key combination>, e.g. key ControlOrMeta+A; use Meta on macOS and Control elsewhere.
+  scroll <dy> | wait <duration>, e.g. wait450, wait 450ms, or wait 0.5s
+  waitfor waits up to 5 seconds for an element to appear and become visible.
+  Aliases: doubleclick=dblclick, press=key, sleep=wait.
 
-选择器写法（动作和 --mark 通用）：
-  CSS：click .nav button:nth-child(3)，click [aria-label="Send money"]，无需外层引号
-  文字：click text=More 或 click text="Send money"，先找相等文字，再找包含文字
-  包含文字：click button:has-text("Undo")，单双引号都可；省略 CSS 时查全部元素
-  精确文字：click button:text-is("Save")；文字括号里也可不加引号
-  匹配序号：click ".item >> nth=1"，从 0 开始；数字属性值 [data-select=0842] 自动补引号
-  选择器只在主文档里找，不进入 iframe 或 Shadow DOM；找不到时报告 iframe 和开放 shadow root 数量。
+Selector syntax (shared by actions and --mark):
+  CSS: click .nav button:nth-child(3), click [aria-label="Send money"] (no outer quotes required).
+  Text: click text=More or click text="Send money"; try exact text first, then contained text.
+  Contained text: click button:has-text("Undo"); either quote style works. Without a CSS selector, search all elements.
+  Exact text: click button:text-is("Save"); quotes inside the text parentheses are optional.
+  Match index: click ".item >> nth=1"; indexes start at 0. Numeric attribute values such as [data-select=0842] are quoted automatically.
+  Selectors search only the main document, not iframes or Shadow DOM. On failure, report iframe and open shadow-root counts.
 
-选项都可写成 --名字=值 或 --名字 值；开关不带值。重复状态、尺寸和倍数会去重；文件名冲突会自动加编号。
-数值选项 --hold、--wait、--zoom、--timeout-scale、--match-width、--scale 也可连写，例如 --hold1000、--scale0.8。
-元素匹配多个时取第一个可见的；匹配到但隐藏时说明原因，并给可见元素的写法。
-点击、双击和悬停前检查中心点遮挡和禁用状态；提示写进输出和 report.json 的问题汇总，动作照常执行，返回码不变。
-截图单次最多等 90 秒，其他 CDP 请求默认等 30 秒。
-启动、连接浏览器或 CDP 请求超时，自动用双倍时限整次重跑一次，并打印重试说明。
-重跑后截图仍超时则继续后面的项，返回码 1；其他协议超时或浏览器意外断开时退出。
-多项命令每完成一项向标准错误打印进度，标准输出仍是最后的汇总。
-每张图检查控制台错误、横向溢出和加载失败的图片，明细写进 report.json；
-可读性与渲染提示写进 lint 字段：文字对比度、过小的字、过紧的行高、停在透明的内容、
-手机上小于 16px 的输入框、打开的弹窗里够不着的操作按钮、用边框分组过多。录屏需要 ffmpeg，没有时只留帧。
+Options accept --name=value or --name value; flags take no value. Duplicate states, sizes, and scales are deduplicated; filename conflicts receive a numeric suffix.
+Numeric options --hold, --wait, --zoom, --timeout-scale, --match-width, and --scale can be attached, e.g. --hold1000 or --scale0.8.
+If a selector matches multiple elements, use the first visible one. If matches are hidden, explain why and show syntax for a visible element.
+Before click, double-click, or hover, check center-point obstruction and disabled state. Add notices to output and report.json issues; still perform the action and keep the exit code unchanged.
+Each screenshot may wait up to 90 seconds; other CDP requests default to 30 seconds.
+If startup, browser connection, or a CDP request times out, retry the entire run once with double the timeout and print a retry notice.
+If a screenshot still times out after retry, continue with later items and return code 1. Exit on other protocol timeouts or unexpected browser disconnects.
+For multi-item commands, print progress to standard error after each item; standard output remains the final summary.
+Check each image for console errors, horizontal overflow, and failed image loads; write details to report.json.
+Readability/rendering hints go in the lint field: text contrast, tiny text, tight line height, content stuck transparent,
+mobile inputs below 16px, unreachable action buttons in open dialogs, and excessive border-based grouping. Recording requires ffmpeg; without it, keep frames only.
 
-和 --states 一起用：
-  普通截图会在每个状态执行每组 --steps；动效探测和动作录屏只从第一个状态、第一种尺寸开始，
-  --evidence 每组各录一次，不会给每个状态各录一遍。
-  --evidence 默认只有第一个状态出 2 倍图；每个状态都要时写 --zoom 1,2 或 --zoom 2，
-  文件会多出将近一倍，只在各状态都要放大查细节或交付高分辨率图时这样做。
+With --states:
+  Regular screenshots run every --steps group in every state. Motion checks and action recordings use only the first state and first size.
+  --evidence records each group once, not once per state.
+  By default, --evidence creates a 2x image only for the first state. To do this for every state, use --zoom 1,2 or --zoom 2.
+  This creates nearly twice as many files; use it only when inspecting details in every state or delivering high-resolution images.
 
-输出文件（写进 --out）：
-  <状态>.png，遮字版 <状态>-masked.png，标注版 <状态>-marked.png，并排图 sheet.png 和 sheet-masked.png，
-  还原比对 <状态>-compare.png（四格依次是参考、当前、叠加和差异热图）。多个倍数各出一套，2 倍的文件名带 @2x。
-  @2x 是同一个视口用 2 倍像素密度截的图，页面布局不变，不是把页面放大到 200% 后的重排。
-  录屏：单个无名组是 record.mp4 和 motion-start/mid/end.jpg；具名或多组是 record-<安全组名>.mp4
-  和 motion-<安全组名>-start/mid/end.jpg；首次出场是 record-entry.mp4 和 motion-entry-start/mid/end.jpg。
-  组名中的文件名非法字符会替换为连字符，空白变为连字符，重名文件名自动加编号；--help 和 report.json 保留原组名。
-  report.json 的最外层是数组，每个元素是一张图或一项检查的结果；lint、motion、issues 在各个元素里。结构示意：
+Output files (written to --out):
+  <state>.png, text-masked <state>-masked.png, annotated <state>-marked.png, side-by-side sheet.png and sheet-masked.png,
+  and reconstruction comparison <state>-compare.png (reference, current, overlay, difference heatmap). Each scale gets a set; 2x files include @2x.
+  @2x captures the same viewport at twice the pixel density. It does not change the page layout or reflow at 200% zoom.
+  Recording: one unnamed group uses record.mp4 and motion-start/mid/end.jpg; named or multiple groups use record-<safe-group-name>.mp4
+  and motion-<safe-group-name>-start/mid/end.jpg. Initial entrance uses record-entry.mp4 and motion-entry-start/mid/end.jpg.
+  Invalid filename characters in group names become hyphens, whitespace becomes hyphens, and conflicts get numeric suffixes. --help and report.json retain the original group name.
+  report.json is a top-level array; each entry describes an image or check and contains lint, motion, and issues. Example:
   [{"file":"idle.png","lint":[],"issues":[]},
    {"file":"motion-probe","motion":{},"issues":[]}]
 
-录屏怎样取样：
-  动作录屏的开始帧取最后一个 click、dblclick、drag、type、fill、select 或 key 派发前，
-  中间帧取这个动作反馈的中段，结束帧取 hold 结束时；等待、悬停和滚动不改变取样动作。
-  出场三帧从第一次出现内容取到稳定；没有动作的普通录屏取整段的头、中、尾。
-  各帧的文件名和时间在 report.json 的 frames.start/mid/end 里，录屏时长在 durationMs 里。
-  动效本身不足 3 秒时，录屏短于 3 秒是正常的。
-  录屏的最后一帧和结束时新截的图差得明显时，汇总和 report.json 的 warnings 里会有警告，
-  并用结束截图补上录像的最后一帧；这时静止终态以 motion-<组名>-end.jpg 为准，过渡过程不能据此判通过。
+Recording frame sampling:
+  For action recordings, the start frame is captured before the last click, dblclick, drag, type, fill, select, or key action is dispatched;
+  the middle frame is taken during its feedback, and the end frame after the hold. Wait, hover, and scroll do not change which action is sampled.
+  Entrance frames run from first visible content to a stable state. A regular recording with no actions uses the beginning, middle, and end of the clip.
+  Frame filenames and times appear in report.json at frames.start/mid/end; recording duration is in durationMs.
+  A recording shorter than 3 seconds is normal when the motion itself is shorter.
+  If the recording's final frame differs substantially from a fresh screenshot at the end, add a warning to the summary and report.json,
+  and replace the video's last frame with the final screenshot. In this case, use motion-<group>-end.jpg as the still end state; the transition is not thereby approved.
 
-其他：
-  --compare 先用 --size 设成参考图的逻辑尺寸，例如 2880 宽的 2 倍图用 1440 宽；
-  差异占比只用来找先修哪一块、看修改有没有让差异变少，不是还原度的分数。
-  --motion 只说明动了没有、动了多少：首次进入没有动画、动作没有反馈、从头滚到底没有变化会记为问题；
-  没有配 --steps 时，如果动效由点击等交互触发，提示会说明需要配 --steps 才能探测；
-  页面不能滚动时跳过滚动检查；Canvas 和 WebGL 里的动画可能探测不到，以录屏为准。
-  本地文件会用只监听本机的临时服务器打开；地址里带 ? 或 & 时加引号，或改用 --query。
-  WebGL 页面在没有显卡的机器上改用软件渲染；画布没能创建绘图上下文时会记为问题，这时截图是空的。`;
+Other notes:
+  For --compare, set --size to the reference image's logical size first; e.g. use width 1440 for a 2x image that is 2880 pixels wide.
+  Difference percentages help identify what to fix first and whether a change reduced differences; they are not a reconstruction score.
+  --motion only indicates whether motion occurred and how much. No entrance animation, no action feedback, or no change from top to bottom is reported as an issue.
+  If interaction-triggered motion is checked without --steps, explain that --steps is required to detect it.
+  Skip scrolling checks when the page cannot scroll. Canvas and WebGL animation may not be detected; use the recording as evidence.
+  Local files open through a temporary server bound only to this machine. Quote addresses containing ? or &, or use --query.
+  On machines without a GPU, WebGL pages use software rendering. A canvas that cannot create a rendering context is reported as an issue and appears blank in screenshots.`;
 
-function fail(message) { console.error(`shoot：${message}`); process.exit(1); }
+function fail(message) { console.error(`shoot: ${message}`); process.exit(1); }
 const STITCH_EXAMPLE = 'node scripts/shoot.mjs --stitch ref.png --match-width 240 --stitch shot.png --match-width 300 --crop "0,0,800,600" --out shots';
 const SCALE_EXAMPLE = 'node scripts/shoot.mjs --stitch ref.png --scale 1 --stitch shot.png --scale 80% --out shots';
 function stitchNumber(value, key) {
@@ -135,19 +135,19 @@ function stitchNumber(value, key) {
   const example = key === "scale" ? SCALE_EXAMPLE : STITCH_EXAMPLE;
   if (key === "scale") {
     if (text.endsWith("%")) { factor = .01; text = text.slice(0, -1).trim(); }
-    else text = text.replace(/\s*(?:x|×|倍)$/, "").trim();
+    else text = text.replace(/\s*(?:x|×)$/, "").trim();
   } else text = text.replace(/\s*px$/, "").trim();
   const number = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
   const parts = key === "scale" ? text.split("/").map((part) => part.trim()) : [text];
   const n = parts.every((part) => number.test(part)) && parts.length <= 2 ? Number(parts[0]) / (parts.length === 2 ? Number(parts[1]) : 1) * factor : NaN;
-  if (!Number.isFinite(n) || n <= 0) fail(`--${key} 需要正数，收到 ${value}；例如 ${example}`);
+  if (!Number.isFinite(n) || n <= 0) fail(`--${key} must be positive; received ${value}. Example: ${example}`);
   return n;
 }
 function stitchCrop(value) {
   const parts = value.trim().replace(/(\d)\s*px(?=\s|[,，x×)\]]|$)/gi, "$1").replace(/^[[(]\s*|\s*[\])]$/g, "").trim().split(/[\s,，x×]+/i);
   const numbers = parts.map(Number);
   if (parts.length !== 4 || parts.some((part) => !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(part)) || numbers.some((n) => !Number.isFinite(n)) || numbers[2] <= 0 || numbers[3] <= 0) {
-    fail(`--crop 需要非负 x、y 和正的宽、高，收到 ${value}；例如 ${STITCH_EXAMPLE}`);
+    fail(`--crop requires nonnegative x/y and positive width/height; received ${value}. Example: ${STITCH_EXAMPLE}`);
   }
   const [x, y, width, height] = numbers;
   return { x, y, width, height };
@@ -188,19 +188,19 @@ function splitOutside(text, words = false) {
     if (quoteStarts) { if (selectorQuote) outerQuote = c; else quote = c; continue; }
     if (c === "[" || c === "(") stack.push(c);
     else if (c === "]" || c === ")") {
-      if (stack.pop() !== (c === "]" ? "[" : "(")) throw new Error(`括号没有配对，收到 ${text}；例如 click [aria-label="Send money"]`);
+      if (stack.pop() !== (c === "]" ? "[" : "(")) throw new Error(`Unmatched brackets or parentheses in ${text}. Example: click [aria-label="Send money"]`);
     } else if (!stack.length && (words ? /\s/.test(c) : c === ";")) {
       if (text.slice(start, i).trim()) parts.push(text.slice(start, i).trim());
       start = i + 1;
     }
   }
-  if (quote || outerQuote || stack.length) throw new Error(`引号或括号没有配对，收到 ${text}；例如 click [aria-label="Send money"]`);
+  if (quote || outerQuote || stack.length) throw new Error(`Unmatched quotes, brackets, or parentheses in ${text}. Example: click [aria-label="Send money"]`);
   if (text.slice(start).trim()) parts.push(text.slice(start).trim());
   return parts;
 }
 function parseSelector(source) {
   const value = unquote(source.trim());
-  if (!value) throw new Error(`缺少选择器，收到 ${source}；例如 click .open`);
+  if (!value) throw new Error(`Missing selector in ${source}. Example: click .open`);
   if (value.startsWith("text=")) return { kind: "text", value: unquote(value.slice(5).trim()) };
   const m = value.match(/^(.*):has-text\(\s*(["'])([\s\S]*)\2\s*\)$/);
   if (m) return { kind: "has-text", css: m[1].trim() || "*", value: unquote(m[2] + m[3] + m[2]) };
@@ -228,8 +228,8 @@ function parseSteps(text) {
     const m = raw.match(/^(\S+)(?:\s+([\s\S]*))?$/);
     let action = ALIASES[m[1]] || m[1], tail = m[2] || "";
     if (/^(wait|sleep)\d/.test(action)) { tail = action.replace(/^(wait|sleep)/, ""); action = "wait"; }
-    const bad = (example) => { throw new Error(`第 ${i + 1} 步动作参数不对，收到 ${raw}；例如 ${example}`); };
-    if (!ACTIONS.includes(action)) throw new Error(`第 ${i + 1} 步不认识的动作，收到 ${raw}；是不是想写 ${closest(action, [...ACTIONS, ...Object.keys(ALIASES)])}？全部动作：${ACTIONS.join("、")}；别名：${Object.keys(ALIASES).join("、")}`);
+    const bad = (example) => { throw new Error(`Step ${i + 1} has invalid action arguments: ${raw}. Example: ${example}`); };
+    if (!ACTIONS.includes(action)) throw new Error(`Step ${i + 1} has an unknown action: ${raw}. Did you mean ${closest(action, [...ACTIONS, ...Object.keys(ALIASES)])}? Actions: ${ACTIONS.join(", ")}; aliases: ${Object.keys(ALIASES).join(", ")}`);
     const step = { action, raw, params: {} };
     if (["click", "hover", "dblclick", "waitfor"].includes(action)) {
       if (!tail) bad(`${action} .open`);
@@ -277,55 +277,55 @@ for (let i = 0; i < args.length; i++) {
     if (!options.includes(option) && key !== "force") {
       const glued = options.find((o) => a.startsWith(o) && /^\d/.test(a.slice(o.length)));
       const suggestion = glued ? `${glued} ${a.slice(glued.length)}` : closest(option, options);
-      const examples = { out: "shots", size: "desktop", states: "idle,done", param: "state", query: '"a=1&b=2"', zoom: "1,2", mark: '"1=.open"', steps: '"click .open"', hold: "1000", compare: "ref.png", wait: "400", stitch: "before.png", label: '"修改前"', columns: "2", frames: "8", "match-width": "240", scale: "80%", crop: '"0,0,800,600"' };
+      const examples = { out: "shots", size: "desktop", states: "idle,done", param: "state", query: '"a=1&b=2"', zoom: "1,2", mark: '"1=.open"', steps: '"click .open"', hold: "1000", compare: "ref.png", wait: "400", stitch: "before.png", label: '"Before"', columns: "2", frames: "8", "match-width": "240", scale: "80%", crop: '"0,0,800,600"' };
       const example = glued ? suggestion : `${suggestion}${examples[suggestion.slice(2)] ? " " + examples[suggestion.slice(2)] : ""}`;
-      fail(`不认识的选项 ${a}；是不是想写 ${example}？\n可用选项：${options.join(" ")}`);
+      fail(`Unknown option ${a}. Did you mean ${example}?\nAvailable options: ${options.join(" ")}`);
     }
     if (booleanOptions.has(key)) {
-      if (equal >= 0) fail(`${option} 不带参数，收到 ${a}；例如 ${option}`);
+      if (equal >= 0) fail(`${option} takes no value; received ${a}. Example: ${option}`);
       flags.add(key); lastFlag = option;
     } else {
       lastFlag = null;
       if (equal < 0 && (i + 1 >= args.length || args[i + 1].startsWith("--"))) {
-        const example = { stitch: "--stitch before.png --stitch after.png --out shots", label: '--stitch before.png --label "修改前"', columns: "--stitch before.png --columns 2", frames: "page.html --record --frames 8", "match-width": STITCH_EXAMPLE, scale: SCALE_EXAMPLE, crop: STITCH_EXAMPLE }[key];
-        fail(`${option} 需要一个值${example ? `，收到 ${a}；例如 ${example}` : ""}`);
+        const example = { stitch: "--stitch before.png --stitch after.png --out shots", label: '--stitch before.png --label "Before"', columns: "--stitch before.png --columns 2", frames: "page.html --record --frames 8", "match-width": STITCH_EXAMPLE, scale: SCALE_EXAMPLE, crop: STITCH_EXAMPLE }[key];
+        fail(`${option} requires a value${example ? `; received ${a}. Example: ${example}` : ""}`);
       }
       const value = equal < 0 ? args[++i] : a.slice(equal + 1);
-      if (!value) fail(`${option} 需要一个值，收到 ${a}；例如 ${{ "match-width": STITCH_EXAMPLE, scale: SCALE_EXAMPLE, crop: STITCH_EXAMPLE }[key] || `${option} 值`}`);
+      if (!value) fail(`${option} requires a value; received ${a}. Example: ${{ "match-width": STITCH_EXAMPLE, scale: SCALE_EXAMPLE, crop: STITCH_EXAMPLE }[key] || `${option} value`}`);
       suppliedOptions.add(key);
       if (key === "steps") stepsInputs.push(value);
       else if (key === "stitch") stitchInputs.push({ path: value });
       else if (key === "label") {
-        if (!stitchInputs.length || stitchInputs.at(-1).label !== undefined) fail(`--label 要跟在一张 --stitch 图片后，收到 ${a} ${value}；例如 --stitch before.png --label "修改前" --stitch after.png --label "修改后"`);
+        if (!stitchInputs.length || stitchInputs.at(-1).label !== undefined) fail(`--label must follow a --stitch image; received ${a} ${value}. Example: --stitch before.png --label "Before" --stitch after.png --label "After"`);
         stitchInputs.at(-1).label = value;
       } else if (key === "match-width" || key === "scale") {
         const image = stitchInputs.at(-1), field = key === "match-width" ? "matchWidth" : "scale";
-        if (!image || image[field] !== undefined) fail(`--${key} 要跟在一张 --stitch 图片后且每张只写一次，收到 ${a} ${value}；例如 ${key === "scale" ? SCALE_EXAMPLE : STITCH_EXAMPLE}`);
+        if (!image || image[field] !== undefined) fail(`--${key} must follow a --stitch image and may be used once per image; received ${a} ${value}. Example: ${key === "scale" ? SCALE_EXAMPLE : STITCH_EXAMPLE}`);
         image[field] = stitchNumber(value, key);
       } else if (key === "crop") {
-        if (opt.crop !== undefined) fail(`--crop 是所有图片共用的区域，只写一次，收到 ${value}；例如 ${STITCH_EXAMPLE}`);
+        if (opt.crop !== undefined) fail(`--crop is shared by all images and may be set only once; received ${value}. Example: ${STITCH_EXAMPLE}`);
         opt.crop = stitchCrop(value);
       } else opt[key] = value;
     }
   } else {
-    if (stitchInputs.length) fail(`拼图不需要页面，每张图片前都要写 --stitch，收到 ${a}；例如 --stitch before.png --label "修改前" --stitch after.png --label "修改后" --columns 2 --out shots`);
-    if (lastFlag === "--motion" && /^(?:[.#\[]|text=)|:has-text\(/.test(a)) fail(`--motion 不带参数，收到 --motion 和 ${a}；要探测的动作写进 --steps，例如 --motion --steps "click ${a}"`);
-    if (positional.length && !/^(?:https?:|file:)|\.html?(?:[?#,]|$)|(?:^|[\\/])manifest\.json$/i.test(a) && !existsSync(a)) fail(`页面地址或多余参数冲突，收到 ${positional[0]} 和 ${a}${lastFlag ? `；${lastFlag} 不带参数` : ""}；例如 page.html --steps "click .open"`);
+    if (stitchInputs.length) fail(`Stitching does not take page inputs; add --stitch before each image. Received ${a}. Example: --stitch before.png --label "Before" --stitch after.png --label "After" --columns 2 --out shots`);
+    if (lastFlag === "--motion" && /^(?:[.#\[]|text=)|:has-text\(/.test(a)) fail(`--motion takes no value; received --motion and ${a}. Put the action to probe in --steps, e.g. --motion --steps "click ${a}"`);
+    if (positional.length && !/^(?:https?:|file:)|\.html?(?:[?#,]|$)|(?:^|[\\/])manifest\.json$/i.test(a) && !existsSync(a)) fail(`Conflicting page URL or extra argument: received ${positional[0]} and ${a}${lastFlag ? `; ${lastFlag} takes no value` : ""}. Example: page.html --steps "click .open"`);
     // Selector-like extras after a switch are never page targets.
-    if (lastFlag && /^(?:[.#\[]|text=)/.test(a) && !/\.html?(?:[?#]|$)/i.test(a) && !existsSync(a)) fail(`${lastFlag} 不带参数，收到 ${lastFlag} 和 ${a}；例如 page.html ${lastFlag}`);
+    if (lastFlag && /^(?:[.#\[]|text=)/.test(a) && !/\.html?(?:[?#]|$)/i.test(a) && !existsSync(a)) fail(`${lastFlag} takes no value; received ${lastFlag} and ${a}. Example: page.html ${lastFlag}`);
     positional.push(a); lastFlag = null;
   }
 }
 // Expand explorer inputs before dry-run, without requiring ordinary page paths to exist.
 let batchMode = positional.length > 1;
-// 文件系统只接收路径；查询与锚点留到静态服务器 URL 上，不能参与 realpath/root/文件名计算。
+// The filesystem receives paths only; keep queries and fragments in static-server URLs, out of realpath/root/filename calculations.
 const localAddress = (value, base = process.cwd()) => {
   if (/^file:\/\//i.test(value)) {
     const url = new URL(value);
     return { path: fileURLToPath(url), search: url.search, hash: url.hash };
   }
-  // 普通路径允许目录/文件名含 # 或 ?。先认真实文件，再从右往左找
-  // 已存在的路径前缀，避免把目录名里的符号误切成查询或锚点。
+  // Ordinary paths may include # or ? in directory/file names. Resolve a real file first, then search from right to left for
+  // an existing path prefix so those characters are not mistaken for a query or fragment.
   const literal = resolve(base, value);
   if (existsSync(literal)) return { path: literal, search: "", hash: "" };
   for (let i = value.length - 1; i >= 0; i--) {
@@ -342,7 +342,7 @@ const localPath = (value) => localAddress(value).path;
 function expandTarget(value) {
   if (/^https?:\/\//i.test(value)) return [{ target: value }];
   let path;
-  try { path = localPath(value); } catch { fail(`找不到文件：${value}`); }
+  try { path = localPath(value); } catch { fail(`File not found: ${value}`); }
   if (!existsSync(path) && value.includes(",") && value.split(",").every((p) => /\.html?(?:[?#].*)?$/i.test(p.trim()))) {
     batchMode = true;
     return value.split(",").flatMap((p) => expandTarget(p.trim()));
@@ -352,17 +352,17 @@ function expandTarget(value) {
     if (existsSync(join(path, "index.html"))) return [{ target: value }];
     batchMode = true;
     const pages = readdirSync(path, { withFileTypes: true }).filter((p) => p.isFile() && /\.html$/i.test(p.name) && p.name.toLowerCase() !== "style-explorer.html").map((p) => p.name).sort();
-    if (!pages.length) fail(`目录里找不到候选 HTML：${value}`);
+    if (!pages.length) fail(`No candidate HTML files found in directory: ${value}`);
     return pages.flatMap((page) => expandTarget(join(path, page)));
   }
   if (basename(path).toLowerCase() === "manifest.json") {
     batchMode = true;
     let manifest;
     try { manifest = JSON.parse(readFileSync(path, "utf8")); }
-    catch (error) { fail(`无法读取 manifest：${value}（${error.message}）`); }
-    if (!Array.isArray(manifest.candidates)) fail(`manifest 缺少 candidates 数组：${value}`);
+    catch (error) { fail(`Could not read manifest ${value}: ${error.message}`); }
+    if (!Array.isArray(manifest.candidates)) fail(`Manifest is missing a candidates array: ${value}`);
     const candidates = manifest.candidates.filter((c) => c && (!c.kind || c.kind === "html") && typeof c.source === "string" && /\.html?(?:[?#].*)?$/i.test(c.source) && !/^[a-z][a-z\d+.-]*:/i.test(c.source));
-    if (!candidates.length) fail(`manifest 里找不到本地 HTML 候选：${value}`);
+    if (!candidates.length) fail(`Manifest contains no local HTML candidates: ${value}`);
     return candidates.map((c) => {
       const { path: file, search, hash } = localAddress(c.source, dirname(path));
       return { target: file + search + hash, id: c.id, name: c.name };
@@ -379,30 +379,30 @@ const targetStem = (candidate) => {
   return String(source).replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").replace(/^[. ]+|[. ]+$/g, "") || "page";
 };
 const stitching = stitchInputs.length > 0;
-if (opt.crop !== undefined && !stitching) fail(`--crop 需要 --stitch 图片，收到 ${args.join(" ")}；例如 ${STITCH_EXAMPLE}`);
+if (opt.crop !== undefined && !stitching) fail(`--crop requires --stitch images; received ${args.join(" ")}. Example: ${STITCH_EXAMPLE}`);
 if (!target && !stitching) {
-  if (opt.frames !== undefined || opt.columns !== undefined) fail(`缺少页面或拼图输入，收到 ${args.join(" ")}；例如 page.html --record --frames 8 --columns 4，或 --stitch before.png --stitch after.png --columns 2`);
-  fail("缺少页面地址或文件。");
+  if (opt.frames !== undefined || opt.columns !== undefined) fail(`Missing page or stitch input; received ${args.join(" ")}. Example: page.html --record --frames 8 --columns 4, or --stitch before.png --stitch after.png --columns 2`);
+  fail("Missing page URL or file.");
 }
 if (stitching) {
   const incompatible = [...suppliedOptions].filter((key) => !["stitch", "label", "columns", "out", "timeout-scale", "match-width", "scale", "crop"].includes(key));
-  if (target || incompatible.length || [...flags].some((key) => key !== "dry-run" && key !== "force")) fail(`拼图不需要页面或截图/录屏选项，收到 ${target || incompatible.map((key) => "--" + key).join("、") || [...flags].join("、")}；例如 --stitch before.png --label "修改前" --stitch after.png --label "修改后" --columns 2 --out shots`);
+  if (target || incompatible.length || [...flags].some((key) => key !== "dry-run" && key !== "force")) fail(`Stitching does not use page or screenshot/recording options; received ${target || incompatible.map((key) => "--" + key).join(", ") || [...flags].join(", ")}. Example: --stitch before.png --label "Before" --stitch after.png --label "After" --columns 2 --out shots`);
   for (const [i, image] of stitchInputs.entries()) {
-    try { if (!statSync(image.path).isFile()) throw new Error("不是文件"); }
-    catch { fail(`拼图第 ${i + 1} 张图片不存在或不是文件，收到 ${image.path}；例如 --stitch before.png --label "修改前" --out shots`); }
+    try { if (!statSync(image.path).isFile()) throw new Error("not a file"); }
+    catch { fail(`Stitch image ${i + 1} does not exist or is not a file: ${image.path}. Example: --stitch before.png --label "Before" --out shots`); }
   }
   if (stitchInputs.some((image) => image.matchWidth !== undefined)) {
-    if (stitchInputs.some((image) => image.scale !== undefined)) fail(`--match-width 与 --scale 不能混用，收到两种比例声明；例如 ${STITCH_EXAMPLE}；或 ${SCALE_EXAMPLE}`);
-    if (stitchInputs.some((image) => image.matchWidth === undefined)) fail(`使用 --match-width 时每张图都要声明共有元素宽，收到未声明的图片；例如 ${STITCH_EXAMPLE}`);
+    if (stitchInputs.some((image) => image.scale !== undefined)) fail(`--match-width and --scale cannot be combined; both scale declarations were received. Examples: ${STITCH_EXAMPLE}; or ${SCALE_EXAMPLE}`);
+    if (stitchInputs.some((image) => image.matchWidth === undefined)) fail(`When using --match-width, specify the shared element width for every image; some images are missing it. Example: ${STITCH_EXAMPLE}`);
   }
 }
-if (opt.frames !== undefined && (!/^\d+$/.test(opt.frames) || !Number.isSafeInteger(+opt.frames) || +opt.frames < 2 || +opt.frames > 120)) fail(`--frames 需要 2–120 的整数，收到 ${opt.frames}；例如 page.html --record --frames 8`);
+if (opt.frames !== undefined && (!/^\d+$/.test(opt.frames) || !Number.isSafeInteger(+opt.frames) || +opt.frames < 2 || +opt.frames > 120)) fail(`--frames must be an integer from 2 to 120; received ${opt.frames}. Example: page.html --record --frames 8`);
 const captureMotion = flags.has("record") || opt.frames !== undefined;
-if (opt.columns !== undefined && (!/^\d+$/.test(opt.columns) || !Number.isSafeInteger(+opt.columns) || +opt.columns < 1)) fail(`--columns 需要正整数，收到 ${opt.columns}；例如 --stitch before.png --stitch after.png --columns 2`);
-if (opt.columns !== undefined && !stitching && opt.frames === undefined) fail(`--columns 需要配合 --stitch 或 --frames，收到 --columns ${opt.columns}；例如 page.html --record --frames 8 --columns 4`);
+if (opt.columns !== undefined && (!/^\d+$/.test(opt.columns) || !Number.isSafeInteger(+opt.columns) || +opt.columns < 1)) fail(`--columns must be a positive integer; received ${opt.columns}. Example: --stitch before.png --stitch after.png --columns 2`);
+if (opt.columns !== undefined && !stitching && opt.frames === undefined) fail(`--columns must be used with --stitch or --frames; received --columns ${opt.columns}. Example: page.html --record --frames 8 --columns 4`);
 if (flags.has("thumb")) {
   const badThumb = [...["full", "mask", "record", "motion", "entry", "evidence"].filter((k) => flags.has(k)).map((k) => "--" + k), ...(opt.frames !== undefined ? ["--frames"] : []), ...(opt.mark ? ["--mark"] : []), ...(opt.compare ? ["--compare"] : [])];
-  if (badThumb.length) fail(`--thumb 只用于快速缩略图，不和 ${badThumb.join("、")} 一起用，收到 ${badThumb.join("、")}；例如 page.html --size desktop --thumb --out shots`);
+  if (badThumb.length) fail(`--thumb is for quick thumbnails only and cannot be combined with ${badThumb.join(", ")}; received ${badThumb.join(", ")}. Example: page.html --size desktop --thumb --out shots`);
   if (!suppliedOptions.has("wait")) opt.wait = "150";
 }
 const notices = [];
@@ -411,19 +411,19 @@ function deduplicate(values, key, label) {
   const unique = values.filter((value) => {
     const id = key(value); if (seen.has(id)) { removed.push(id); return false; } seen.add(id); return true;
   });
-  if (removed.length) notices.push(`${label} 已去重：${[...new Set(removed)].join("、")}`);
+  if (removed.length) notices.push(`${label} deduplicated: ${[...new Set(removed)].join(", ")}`);
   return unique;
 }
 let groups, sizes, zooms, marks, selector = null;
 if (opt.selector) {
   const conflicts = [...["full", "record", "motion", "entry", "evidence"].filter((key) => flags.has(key)), ...(opt.frames !== undefined ? ["frames"] : [])];
-  if (conflicts.length) fail(`--selector 不与 ${conflicts.map((key) => "--" + key).join("、")} 同用`);
+  if (conflicts.length) fail(`--selector cannot be combined with ${conflicts.map((key) => "--" + key).join(", ")}`);
 }
 try {
   selector = opt.selector ? parseSelector(opt.selector) : null;
   groups = stepsInputs.map(parseSteps);
   const names = groups.map((g, i) => g.name || (groups.length > 1 ? String(i + 1) : ""));
-  if (new Set(names).size !== names.length) throw new Error(`动作组名字重复，收到 ${names.join("、")}；例如 --steps "open: click .open" --steps "send: click .send"`);
+  if (new Set(names).size !== names.length) throw new Error(`Duplicate action-group names: ${names.join(", ")}. Example: --steps "open: click .open" --steps "send: click .send"`);
   const usedGroupFiles = new Set();
   const safeGroupFile = (value) => {
     let stem = String(value).trim().replace(/[<>:"/\\|?*\x00-\x1f\x7f]/g, "-").replace(/\s+/g, "-")
@@ -444,16 +444,16 @@ try {
   sizes = opt.size.split(",").map((s) => {
     const value = ({ desktop: "1440x900", phone: "390x844", mobile: "390x844" })[s.trim()] || s.trim();
     const m = value.match(/^(\d+)x(\d+)$/);
-    if (!m || +m[1] < 1 || +m[2] < 1) throw new Error(`尺寸不对，收到 ${s}；例如 --size desktop,390x844`);
+    if (!m || +m[1] < 1 || +m[2] < 1) throw new Error(`Invalid size ${s}. Example: --size desktop,390x844`);
     return { w: +m[1], h: +m[2] };
   });
   zooms = opt.zoom.split(",").map((s) => {
-    const n = Number(s); if (!Number.isFinite(n) || n <= 0) throw new Error(`倍数不对，收到 ${s}；例如 --zoom 1,2`); return n;
+    const n = Number(s); if (!Number.isFinite(n) || n <= 0) throw new Error(`Invalid scale ${s}. Example: --zoom 1,2`); return n;
   });
-  sizes = deduplicate(sizes, (s) => `${s.w}x${s.h}`, "尺寸");
-  zooms = deduplicate(zooms, String, "倍数");
-  for (const key of ["hold", "wait"]) if (!/^\d+(?:\.\d+)?$/.test(opt[key])) throw new Error(`--${key} 需要毫秒数，收到 ${opt[key]}；例如 --${key} 1000`);
-  if (opt["timeout-scale"] !== undefined && (!Number.isFinite(Number(opt["timeout-scale"])) || Number(opt["timeout-scale"]) < 1)) throw new Error(`超时倍数不对，收到 ${opt["timeout-scale"]}；例如 --timeout-scale 2`);
+  sizes = deduplicate(sizes, (s) => `${s.w}x${s.h}`, "sizes");
+  zooms = deduplicate(zooms, String, "scales");
+  for (const key of ["hold", "wait"]) if (!/^\d+(?:\.\d+)?$/.test(opt[key])) throw new Error(`--${key} must be a duration in milliseconds; received ${opt[key]}. Example: --${key} 1000`);
+  if (opt["timeout-scale"] !== undefined && (!Number.isFinite(Number(opt["timeout-scale"])) || Number(opt["timeout-scale"]) < 1)) throw new Error(`Invalid timeout scale ${opt["timeout-scale"]}. Example: --timeout-scale 2`);
   marks = (opt.mark ? splitOutside(opt.mark) : []).map((s, i) => {
     const m = s.match(/^(\d+)\s*=\s*(.+)$/);
     return { label: m ? m[1] : String(i + 1), selector: parseSelector(m ? m[2] : s) };
@@ -464,14 +464,14 @@ const timeoutMs = (ms) => Math.min(2147483647, ms * timeoutScale);
 const quoteArg = (value) => "'" + String(value).replaceAll("'", "'\\''") + "'";
 const retryCommand = `node ${quoteArg(resolve(process.argv[1]))} ${stitching ? args.map(quoteArg).join(" ") : quoteArg(target)} --timeout-scale 2`;
 let currentRetryCommand = retryCommand;
-const slowHint = () => `同时开了很多个任务时会变慢；可先单独重跑：${currentRetryCommand}`;
-const states = deduplicate(opt.states ? opt.states.split(",").map((s) => s.trim()).filter(Boolean) : [null], String, "状态");
-if (!states.length) fail(`--states 没有状态，收到 ${opt.states}；例如 --states idle,done`);
+const slowHint = () => `Concurrent tasks can slow this down; retry this command by itself first: ${currentRetryCommand}`;
+const states = deduplicate(opt.states ? opt.states.split(",").map((s) => s.trim()).filter(Boolean) : [null], String, "states");
+if (!states.length) fail(`--states has no states; received ${opt.states}. Example: --states idle,done`);
 const stateIds = states.map((s, i) => !s ? "page" : /^[A-Za-z0-9_-]{1,80}$/.test(s) ? s : `state-${i + 1}-${createHash("sha256").update(s).digest("hex").slice(0, 12)}`);
 const refImage = opt.compare ? resolve(opt.compare) : null;
-if (refImage && !existsSync(refImage)) fail(`找不到参考图：${opt.compare}`);
-if (refImage && !/\.(png|jpe?g|webp)$/i.test(refImage)) fail("--compare 只接受 png、jpg 或 webp");
-if (refImage && (captureMotion || flags.has("evidence"))) fail("--compare 用在截图上，不和 --record、--frames 或 --evidence 一起用；例如 --compare ref.png");
+if (refImage && !existsSync(refImage)) fail(`Reference image not found: ${opt.compare}`);
+if (refImage && !/\.(png|jpe?g|webp)$/i.test(refImage)) fail("--compare accepts png, jpg, or webp files only");
+if (refImage && (captureMotion || flags.has("evidence"))) fail("--compare is for screenshots and cannot be combined with --record, --frames, or --evidence. Example: --compare ref.png");
 if (flags.has("dry-run")) {
   console.log(JSON.stringify({ target, ...(targets.length > 1 ? { targets: targets.map((t) => t.target) } : {}), selector, options: opt, flags: [...flags], sizes, zooms, states, groups, marks, notices, ...(stitching ? { stitch: stitchInputs } : {}) }, null, 2));
   process.exit(0);
@@ -488,23 +488,23 @@ if (workerAttempt === undefined) {
     child = spawn(process.execPath, [...process.execArgv, process.argv[1], ...args,
       ...(attempt ? ["--timeout-scale", String(timeoutScale * 2)] : [])],
     { stdio: "inherit", env: { ...process.env, [attemptKey]: String(attempt) } });
-    child.once("error", (error) => { console.error(`shoot：启动截图进程失败，收到 ${error.message}`); ok(1); });
+    child.once("error", (error) => { console.error(`shoot: could not start the screenshot process: ${error.message}`); ok(1); });
     child.once("exit", (code, signal) => ok(signal === "SIGINT" ? 130 : signal === "SIGTERM" ? 143 : code ?? 1));
   });
   let code = await run(0);
   if (code === 75) {
-    console.error(`shoot：正在重试一次：时限放宽到原来的两倍（--timeout-scale ${timeoutScale * 2}），整次重跑，保留全部原始参数`);
+    console.error(`shoot: retrying once with twice the timeout (--timeout-scale ${timeoutScale * 2}); rerunning the full command with all original arguments`);
     code = await run(1);
   }
   process.exit(code);
 }
-if (typeof WebSocket !== "function") fail("需要 Node 22 或更新的版本。");
+if (typeof WebSocket !== "function") fail("Node 22 or newer is required.");
 const out = resolve(opt.out);
 mkdirSync(out, { recursive: true });
 const temporaryFrames = new Set(), encoders = new Set();
 function removeFrames() { for (const dir of temporaryFrames) rmSync(dir, { recursive: true, force: true }); temporaryFrames.clear(); }
 
-// ---------- 本地文件用一个只监听本机的静态服务器打开，模块脚本和 fetch 才能正常工作 ----------
+// ---------- Serve local files on a loopback-only static server so module scripts and fetch work ----------
 const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
   ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
@@ -521,34 +521,34 @@ const privatePath = (path) => path.split(/[\\/]/).some((part) => part !== ".oil-
 let server = null;
 const localFiles = targets.filter((t) => !/^https?:\/\//i.test(t.target)).map(({ target }) => {
   const path = localPath(target);
-  if (!existsSync(path)) fail(`找不到文件：${target}`);
+  if (!existsSync(path)) fail(`File not found: ${target}`);
   const file = statSync(path).isDirectory() ? join(path, "index.html") : path;
-  if (!existsSync(file) || !statSync(file).isFile()) fail(`找不到文件：${file}`);
+  if (!existsSync(file) || !statSync(file).isFile()) fail(`File not found: ${file}`);
   return realpathSync(file);
 });
 let sharedRoot = localFiles.length ? dirname(localFiles[0]) : null;
 for (const file of localFiles) {
   while (relative(sharedRoot, file) === ".." || relative(sharedRoot, file).startsWith(`..${sep}`) || isAbsolute(relative(sharedRoot, file))) {
     const parent = dirname(sharedRoot);
-    if (parent === sharedRoot) fail("本地批量目标必须位于同一个磁盘，才能共用静态服务器");
+  if (parent === sharedRoot) fail("Local batch targets must be on the same volume to share a static server");
     sharedRoot = parent;
   }
 }
 let explicitRoot = null;
 if (opt.root) {
   const candidate = resolve(opt.root);
-  if (!existsSync(candidate) || !statSync(candidate).isDirectory()) fail(`--root 需要已有目录：${opt.root}`);
+  if (!existsSync(candidate) || !statSync(candidate).isDirectory()) fail(`--root must be an existing directory: ${opt.root}`);
   explicitRoot = realpathSync(candidate);
-  if (explicitRoot === parse(explicitRoot).root || explicitRoot === realpathSync(tmpdir())) fail(`--root 范围过宽，请使用项目目录：${opt.root}`);
+  if (explicitRoot === parse(explicitRoot).root || explicitRoot === realpathSync(tmpdir())) fail(`--root is too broad; use the project directory: ${opt.root}`);
   for (const file of localFiles) {
     const fromRoot = relative(explicitRoot, file);
-    if (fromRoot === ".." || fromRoot.startsWith(`..${sep}`) || isAbsolute(fromRoot)) fail(`本地目标不在 --root 内：${file}`);
+    if (fromRoot === ".." || fromRoot.startsWith(`..${sep}`) || isAbsolute(fromRoot)) fail(`Local target is outside --root: ${file}`);
   }
 }
 async function resolveTarget(t) {
   if (/^https?:\/\//i.test(t)) return t;
   const { path: file, search, hash } = localAddress(t);
-  if (!existsSync(file)) fail(`找不到文件：${t}`);
+  if (!existsSync(file)) fail(`File not found: ${t}`);
   const isDir = statSync(file).isDirectory();
   const fileDir = realpathSync(isDir ? file : dirname(file));
   let root = explicitRoot || sharedRoot || fileDir;
@@ -592,7 +592,7 @@ async function resolveTarget(t) {
   return pageURL();
 }
 
-// ---------- 启动一个独立的临时浏览器，不碰用户自己的浏览器数据 ----------
+// ---------- Launch an isolated temporary browser without touching the user's browser data ----------
 let ws, cleaning;
 let browser;
 try { browser = createChrome({ timeoutMs, prefix: "oil-shoot-", label: "shoot" }); }
@@ -611,12 +611,12 @@ let wsUrl;
 try { wsUrl = await launchChrome(); }
 catch (error) {
   await cleanup();
-  console.error(`shoot：浏览器启动失败，收到 ${error.message === "timeout" ? `${45 * timeoutScale} 秒内没有启动` : error.message}；${slowHint()}`);
+  console.error(`shoot: browser startup failed: ${error.message === "timeout" ? `did not start within ${45 * timeoutScale} seconds` : error.message}; ${slowHint()}`);
   process.exit(error.message === "timeout" && workerAttempt === "0" ? 75 : 1);
 }
 
-// ---------- Chrome DevTools 协议 ----------
-let currentContext = "连接浏览器", transportFailure = null, finishing = false;
+// ---------- Chrome DevTools Protocol ----------
+let currentContext = "Connect to browser", transportFailure = null, finishing = false;
 async function during(context, work) {
   const previous = currentContext; currentContext = context;
   try { return await work(); } finally { currentContext = previous; }
@@ -630,18 +630,18 @@ function abortTransport(error) {
   transportFailure = error; process.exitCode = error.code === "TRANSPORT_TIMEOUT" && workerAttempt === "0" ? 75 : 1;
   for (const request of pending.values()) { clearTimeout(request.timer); request.no(error); }
   pending.clear();
-  console.error(`shoot：${error.message}`);
+  console.error(`shoot: ${error.message}`);
   try { saveFatalReport(error); } catch {}
   void cleanup().finally(() => process.exit(process.exitCode));
 }
 async function connectTransport(url) {
   ws = new WebSocket(url);
-  ws.onclose = () => abortTransport(new Error(`${currentContext}：浏览器连接意外断开，已停止执行；${slowHint()}`));
-  ws.onerror = () => abortTransport(new Error(`${currentContext}：浏览器连接出错，已停止执行；${slowHint()}`));
+  ws.onclose = () => abortTransport(new Error(`${currentContext}: browser connection closed unexpectedly; execution stopped. ${slowHint()}`));
+  ws.onerror = () => abortTransport(new Error(`${currentContext}: browser connection error; execution stopped. ${slowHint()}`));
   await new Promise((ok, no) => {
-    const timer = setTimeout(() => { const error = new Error(`连接浏览器：${30 * timeoutScale} 秒内没有响应；${slowHint()}`); error.code = "TRANSPORT_TIMEOUT"; no(error); abortTransport(error); }, timeoutMs(30000));
+    const timer = setTimeout(() => { const error = new Error(`Browser connection: no response within ${30 * timeoutScale} seconds. ${slowHint()}`); error.code = "TRANSPORT_TIMEOUT"; no(error); abortTransport(error); }, timeoutMs(30000));
     ws.onopen = () => { clearTimeout(timer); ok(); };
-    const failed = () => { clearTimeout(timer); no(transportFailure || new Error("连接浏览器失败")); };
+    const failed = () => { clearTimeout(timer); no(transportFailure || new Error("Could not connect to browser")); };
     ws.addEventListener("close", failed, { once: true }); ws.addEventListener("error", failed, { once: true });
   });
   ws.onmessage = (event) => {
@@ -649,17 +649,17 @@ async function connectTransport(url) {
     if (msg.id && pending.has(msg.id)) {
       const { ok, no, timer, context } = pending.get(msg.id);
       pending.delete(msg.id); clearTimeout(timer);
-      msg.error ? no(new Error(`${context}：${msg.error.message}`)) : ok(msg.result);
+      msg.error ? no(new Error(`${context}: ${msg.error.message}`)) : ok(msg.result);
     } else if (msg.method) listeners.forEach((fn) => fn(msg));
   };
 }
 const send = (method, params = {}, targetSession) => new Promise((ok, no) => {
-  if (transportFailure || ws.readyState !== WebSocket.OPEN) { no(transportFailure || new Error(`${currentContext}：浏览器连接已经断开。`)); return; }
+  if (transportFailure || ws.readyState !== WebSocket.OPEN) { no(transportFailure || new Error(`${currentContext}: browser connection is closed.`)); return; }
   const id = ++seq, context = currentContext;
   // Rasterization competes with other tasks for CPU/GPU time; allow three ordinary request budgets.
   const limit = timeoutMs(method === "Page.captureScreenshot" ? 90000 : 30000);
   const timer = setTimeout(() => {
-    const error = new Error(`${context}：CDP ${method} ${limit / 1000} 秒内没有响应；${slowHint()}`);
+    const error = new Error(`${context}: CDP ${method} did not respond within ${limit / 1000} seconds. ${slowHint()}`);
     error.code = "TRANSPORT_TIMEOUT";
     if (method === "Page.navigate") {
       pending.delete(id); error.code = "NAVIGATION_TIMEOUT"; no(error);
@@ -669,7 +669,7 @@ const send = (method, params = {}, targetSession) => new Promise((ok, no) => {
   }, limit);
   pending.set(id, { ok, no, timer, context });
   try { ws.send(JSON.stringify({ id, method, params, ...(targetSession ? { sessionId: targetSession } : {}) })); }
-  catch { abortTransport(new Error(`${context}：发送 CDP ${method} 时浏览器连接断开，已停止执行；${slowHint()}`)); }
+  catch { abortTransport(new Error(`${context}: browser disconnected while sending CDP ${method}; execution stopped. ${slowHint()}`)); }
 });
 try { await connectTransport(wsUrl); } catch { await cleanup(); process.exit(process.exitCode || 1); }
 
@@ -684,8 +684,8 @@ async function setupSession() {
   await cdp("Page.enable");
   await cdp("Runtime.enable");
   await cdp("Log.enable");
-  // 记下创建失败或丢失的 WebGL 上下文：截图照样成功，画布却是空的。
-  // 先试 webgl2、失败后退回 webgl 的页面不算失败，只看最后有没有拿到。
+  // Record failed or lost WebGL contexts: screenshot capture can succeed while the canvas is blank.
+  // A page that tries webgl2 and falls back to webgl is not a failure; check whether either context was obtained.
   await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `(() => {
     const gl = window.__oilWebgl = { failed: [], ok: [], lost: 0 };
     const get = HTMLCanvasElement.prototype.getContext;
@@ -702,14 +702,14 @@ async function setupSession() {
 await setupSession();
 async function restartBrowser() {
   ws.onclose = ws.onerror = ws.onmessage = null; ws.close();
-  for (const request of pending.values()) { clearTimeout(request.timer); request.no(new Error("截图超时，正在重开浏览器")); }
+  for (const request of pending.values()) { clearTimeout(request.timer); request.no(new Error("Screenshot timed out; restarting browser")); }
   pending.clear();
   await stopChrome();
   try {
     await connectTransport(await launchChrome());
     await setupSession(); browserNeedsRestart = false;
   } catch (error) {
-    abortTransport(new Error(`浏览器重开失败，收到 ${error.message}；${slowHint()}`));
+    abortTransport(new Error(`Could not restart browser: ${error.message}. ${slowHint()}`));
     throw error;
   }
 }
@@ -720,10 +720,10 @@ function isAutoFavicon(url) {
 }
 listeners.push((m) => {
   if (m.sessionId !== sessionId) return;
-  if (m.method === "Runtime.exceptionThrown") problems.push(`脚本错误：${m.params.exceptionDetails?.exception?.description?.split("\n")[0] || m.params.exceptionDetails?.text}`);
-  if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") problems.push(`控制台错误：${m.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 200)}`);
+  if (m.method === "Runtime.exceptionThrown") problems.push(`Script error: ${m.params.exceptionDetails?.exception?.description?.split("\n")[0] || m.params.exceptionDetails?.text}`);
+  if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") problems.push(`Console error: ${m.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 200)}`);
   // Browsers ask for /favicon.ico on their own; a mockup without one has no page problem.
-  if (m.method === "Log.entryAdded" && m.params.entry.level === "error" && !isAutoFavicon(m.params.entry.url)) problems.push(`加载错误：${m.params.entry.text.slice(0, 200)} ${m.params.entry.url || ""}`.trim());
+  if (m.method === "Log.entryAdded" && m.params.entry.level === "error" && !isAutoFavicon(m.params.entry.url)) problems.push(`Load error: ${m.params.entry.text.slice(0, 200)} ${m.params.entry.url || ""}`.trim());
 });
 
 const evaluate = async (expression) => {
@@ -739,7 +739,7 @@ async function setViewport(w, h, scale) {
 }
 
 async function open(url, wait = Number(opt.wait)) {
-  return during(`${currentContext} / 打开页面 ${url}`, async () => {
+  return during(`${currentContext} / Open page ${url}`, async () => {
     let loadedListener, timer;
     const loaded = new Promise((ok) => {
       loadedListener = (m) => { if (m.sessionId === sessionId && m.method === "Page.loadEventFired") ok(); };
@@ -753,9 +753,9 @@ async function open(url, wait = Number(opt.wait)) {
         if (error.code !== "NAVIGATION_TIMEOUT") throw error;
         retried = true; await sleep(300); nav = await cdp("Page.navigate", { url });
       }
-      // 被取消或超时都不等于打不开：浏览器自己的导航偶尔会打断这一次，只补试一次。
+      // Cancellation or timeout does not prove that a page cannot open: browser navigation can interrupt once, so retry once.
       if (!retried && nav.errorText === "net::ERR_ABORTED") { await sleep(300); nav = await cdp("Page.navigate", { url }); }
-      if (nav.errorText) throw new Error(`打不开 ${url}：${nav.errorText}`);
+      if (nav.errorText) throw new Error(`Could not open ${url}: ${nav.errorText}`);
       await loaded;
       await evaluate(`document.fonts ? document.fonts.ready.then(() => true) : true`);
       await sleep(wait);
@@ -778,52 +778,52 @@ async function check() {
         for (let node = el; node; node = node.parentElement) alpha *= parseFloat(getComputedStyle(node).opacity);
         if (alpha <= 0.05) continue;
         const cls = [...el.classList].slice(0, 2).map((name) => "." + name).join("");
-        examples.push(el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + cls + " 超出 " + Math.round((r.right - innerWidth) * 10) / 10 + "px");
+        examples.push(el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + cls + " extends " + Math.round((r.right - innerWidth) * 10) / 10 + "px beyond the viewport");
         if (examples.length === 3) break;
       }
-      out.push("横向溢出：页面宽 " + doc.scrollWidth + "px，视口 " + innerWidth + "px" + (examples.length ? "（" + examples.join("；") + "）" : ""));
+      out.push("Horizontal overflow: page width " + doc.scrollWidth + "px, viewport " + innerWidth + "px" + (examples.length ? " (" + examples.join("; ") + ")" : ""));
     }
-    for (const img of document.images) if (img.complete && img.naturalWidth === 0) out.push("图片没加载出来：" + (img.getAttribute("src") || "").slice(0, 120));
+    for (const img of document.images) if (img.complete && img.naturalWidth === 0) out.push("Image failed to load: " + (img.getAttribute("src") || "").slice(0, 120));
     const gl = window.__oilWebgl;
     if (gl) {
       const blank = new Set(gl.failed.filter((c) => !gl.ok.includes(c))).size;
-      if (blank) out.push("WebGL：" + blank + " 个画布没能创建绘图上下文，截图里是空的");
-      if (gl.lost) out.push("WebGL：绘图上下文丢失 " + gl.lost + " 次");
+      if (blank) out.push("WebGL: " + blank + " canvas(es) could not create a rendering context; screenshots are blank");
+      if (gl.lost) out.push("WebGL: rendering context lost " + gl.lost + " time(s)");
     }
     return out;
   })()`);
   return [...problems, ...found];
 }
 
-// ---------- 可读性与渲染提示：对比度、过小字号、过紧行高、停在透明 ----------
-// 在页面里运行，不能引用外层变量。
+// ---------- Readability and rendering hints: contrast, tiny text, tight line height, stuck transparency ----------
+// Runs inside the page and cannot reference outer-scope variables.
 function lintPage() {
   const LABELS = {
-    contrastLow: "文字对比度不达标（14px 以下的小字和占位文字低于 4.5:1，其他文字低于 3:1，大字低于 2.5:1）",
-    smallText: "文字小于 11px", tightLeading: "多行正文行高过紧",
-    stuck: "首屏有内容停在透明状态（出场动画没触发？）",
-    inputZoom: "手机上输入框字号小于 16px（聚焦时 iOS 会自动放大页面）",
-    dialogActions: "弹窗的操作按钮不在视口内（要滚动才够得着）",
-    boxedGroups: "用边框分组过多（首屏多块各自加框，或框里又套着几个加框的小块）",
+    contrastLow: "Text contrast is too low (small text and placeholders below 14px need 4.5:1; other text needs 3:1; large text needs 2.5:1)",
+    smallText: "Text is smaller than 11px", tightLeading: "Multi-line body text has overly tight line height",
+    stuck: "Content on the first screen remains transparent (did the entrance animation fail to run?)",
+    inputZoom: "Mobile input text is smaller than 16px (iOS zooms the page on focus)",
+    dialogActions: "Dialog action buttons are outside the viewport and require scrolling",
+    boxedGroups: "Too many bordered groups (multiple framed cards on the first screen, or framed cards nested inside another frame)",
   };
   const found = new Map();
   const describe = (el) => {
     const cls = typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "";
     const text = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 24);
-    return el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + cls + (text ? "「" + text + "」" : "");
+    return el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + cls + (text ? ' "' + text + '"' : "");
   };
   const add = (rule, el, note) => {
     let r = found.get(rule);
     if (!r) found.set(rule, r = { rule, label: LABELS[rule], count: 0, examples: [] });
     r.count++;
-    if (r.examples.length < 3) r.examples.push(describe(el) + (note ? "（" + note + "）" : ""));
+    if (r.examples.length < 3) r.examples.push(describe(el) + (note ? " (" + note + ")" : ""));
   };
   const css = (el, pseudo) => getComputedStyle(el, pseudo);
   const shown = (el) => {
     const r = el.getBoundingClientRect(), s = css(el);
     return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
   };
-  // 颜色统一画到画布上再读回，oklch、color-mix 这类写法也能比较。
+  // Normalize colors by drawing them to a canvas and reading them back; this also handles oklch and color-mix.
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -875,8 +875,8 @@ function lintPage() {
     }
     return false;
   };
-  // 命中文字的首个 Range，而非宽容器的中心。命中栈只包含实际覆盖该点的底板，
-  // 因此能看到兄弟底板，也不会读到绝对定位文字背后并不存在的窄父容器背景。
+  // Use the first Range containing text rather than the center of a wide container. The hit stack contains only backgrounds
+  // actually covering that point, so sibling backgrounds are visible and a narrow parent behind absolutely positioned text is not misread.
   const backdrop = (el, r) => {
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     if (hasOverlayPlate(el, r, true)) return null;
@@ -884,11 +884,11 @@ function lintPage() {
     if (cx >= 0 && cx < innerWidth && cy >= 0 && cy < innerHeight) {
       stack = document.elementsFromPoint(cx, cy);
       const start = stack.indexOf(el);
-      if (start < 0) return null; // 视口内被裁掉或无法命中时不猜底色。
+      if (start < 0) return null; // Do not guess the background when clipped from the viewport or not hittable.
       stack = stack.slice(start);
     } else {
-      // 命中 API 不覆盖长页的屏外内容。先排除局部滚动/裁切框外的点，
-      // 再只采实际覆盖该点的祖先，绝对定位文字不会误读窄轨道的底色。
+      // Hit-test APIs do not cover off-screen content on long pages. Exclude points outside local scroll/crop containers,
+      // then sample only ancestors that actually cover the point so absolutely positioned text does not read a narrow rail's background.
       stack = [];
       for (let node = el; node; node = node.parentElement) {
         const nr = node.getBoundingClientRect(), ns = css(node);
@@ -946,9 +946,9 @@ function lintPage() {
     const alpha = opacity(el);
     if (alpha <= 0.05) continue;
     const size = parseFloat(s.fontSize);
-    if (!(size > 0)) continue; // 窄屏图标按钮常用 0px 有意隐藏自己的文字。
+    if (!(size > 0)) continue; // Icon buttons often intentionally hide their text at narrow widths.
     const sample = textRect(el) || (control ? r : null);
-    if (!sample) continue; // 普通文字没有可见 Range 时不能拿按钮的图标/内边距代替。
+    if (!sample) continue; // Do not substitute a button icon/padding when ordinary text has no visible Range.
     if (size < 11 && !el.closest("sup,sub") && !scaledDown(el)) add("smallText", el, size + "px");
     if (control && innerWidth <= 480 && size < 16 && !scaledDown(el)) add("inputZoom", el, size + "px");
     let ink = s, hasText = true;
@@ -966,24 +966,25 @@ function lintPage() {
       const color = over({ ...fg, a: fg.a * alpha * (ink === s ? 1 : parseFloat(ink.opacity)) }, bg);
       const contrast = ratio(color, bg);
       const large = !control && (size >= 24 || (size >= 18.6 && parseInt(s.fontWeight, 10) >= 700));
-      // 伪元素不在命中栈里，沿用底板免误报；兄弟底板已按绘制顺序采到，极低对比度也照常报。
+      // Pseudo-elements are absent from the hit stack; reuse the background to avoid false positives. Sibling backgrounds
+      // are sampled in paint order, so very low contrast is still reported.
       if (!(contrast < 1.5 && hasOverlayPlate(el, sample))) {
-        // 字越小越靠对比度撑着：小字和占位文字按 4.5:1，其余沿用 3:1。
+        // Smaller text relies more on contrast: use 4.5:1 for small text/placeholders and 3:1 for other text.
         const floor = large ? 2.5 : (size < 14 || ink !== s) ? 4.5 : 3.0;
         if (contrast < floor) add("contrastLow", el, contrast.toFixed(2) + ":1");
       }
     }
-    // 正文：两行以上的段落
+    // Body copy: paragraphs with at least two lines.
     if (control) continue;
     const text = ownText(el);
-    const zh = /[一-鿿]/.test(text);
+    const zh = /[\u3400-\u9fff]/.test(text);
     if (text.length < (zh ? 30 : 60) || el.closest("code,pre,table,nav,button,label,figcaption,kbd")) continue;
     const lh = s.lineHeight === "normal" ? size * 1.2 : parseFloat(s.lineHeight);
     if (r.height < lh * 1.8) continue;
     if (lh / size < (zh ? 1.4 : 1.3)) add("tightLeading", el, (lh / size).toFixed(2));
   }
 
-  // 首屏里停在透明的内容：出场动画没触发时截图会缺一块
+  // Content left transparent on the first screen is missing from screenshots when entrance animations do not run.
   for (const el of all) {
     const r = el.getBoundingClientRect();
     if (r.top >= innerHeight || r.bottom <= 0 || r.width < 40 || r.height < 16) continue;
@@ -1001,8 +1002,9 @@ function lintPage() {
     add("stuck", el);
   }
 
-  // 用边框分组：四边都有可见边框、装着文字的块。首屏由多块各自加框的卡片堆成，或一块卡片里又摆着几个加框的小块。
-  // 输入框、表格、图片和浮层里的边框各有职责，不算；绝对定位的浮起块也不算。
+  // Border grouping: text-bearing blocks with visible borders on all four sides. Flag stacks of framed cards on the first screen
+  // or multiple framed sub-cards inside one card. Input, table, image, and overlay borders have their own purpose and are excluded;
+  // absolutely positioned floating elements are excluded as well.
   const BOX_STACK = 4;
   const framedInside = "table,dialog,[role='dialog'],[role='alertdialog'],[role='menu'],[role='listbox'],[role='tooltip'],[popover],#oil-mark";
   const framed = (el) => {
@@ -1018,15 +1020,15 @@ function lintPage() {
   const cardSet = new Set(cards);
   const outer = cards.filter((el) => { for (let p = el.parentElement; p; p = p.parentElement) if (cardSet.has(p)) return false; return true; });
   const firstScreen = outer.filter((el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
-  if (firstScreen.length >= BOX_STACK) add("boxedGroups", firstScreen[0], "首屏 " + firstScreen.length + " 块各自加框");
+  if (firstScreen.length >= BOX_STACK) add("boxedGroups", firstScreen[0], firstScreen.length + " independently framed blocks on the first screen");
   const inner = new Map();
   for (const el of boxes) {
     if (!sized(el, 24, 24)) continue;
     for (let p = el.parentElement; p; p = p.parentElement) if (cardSet.has(p)) { inner.set(p, (inner.get(p) || 0) + 1); break; }
   }
-  for (const [card, n] of inner) if (n >= 2) add("boxedGroups", card, "框里又有 " + n + " 个加框的块");
+  for (const [card, n] of inner) if (n >= 2) add("boxedGroups", card, n + " framed blocks nested inside another frame");
 
-  // 打开着的表单型弹窗：提交按钮和最后一个按钮要在视口里，也不被弹窗内部的滚动区裁掉。
+  // Open form dialogs: keep both the submit button and final action within the viewport and outside clipped internal scroll regions.
   const reachable = (el, root) => {
     const r = el.getBoundingClientRect();
     if (r.bottom > innerHeight + 1 || r.top < -1 || r.right > innerWidth + 1 || r.left < -1) return false;
@@ -1058,14 +1060,14 @@ async function lint() {
   try {
     return await evaluate(`(${lintPage.toString()})()`);
   } catch (error) {
-    return [{ rule: "lintError", label: "可读性检查没跑完", count: 1, examples: [error.message.slice(0, 160)] }];
+    return [{ rule: "lintError", label: "Readability check did not finish", count: 1, examples: [error.message.slice(0, 160)] }];
   }
 }
-const lintLine = (items) => items.map((i) => `${i.label} ${i.count} 处（${i.examples.join("，")}）`).join("；");
+const lintLine = (items) => items.map((i) => `${i.label}: ${i.count} (${i.examples.join(", ")})`).join("; ");
 
 async function settleAnimations(limit) {
   if (limit <= 0) return 0;
-  return during(`${currentContext} / 等待有限动画结束`, () => evaluate(`(async () => {
+  return during(`${currentContext} / Wait for finite animations`, () => evaluate(`(async () => {
     const start = performance.now(), limit = ${limit};
     let waited = false;
     while (true) {
@@ -1105,14 +1107,15 @@ async function selectorClip() {
       const r = el.getBoundingClientRect();
       return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height };
     })()`);
-    if (!box || box.width <= 0 || box.height <= 0) throw new Error(`--selector：找不到元素或元素宽高为 0：${opt.selector}`);
+    if (!box || box.width <= 0 || box.height <= 0) throw new Error(`--selector: element not found or has zero width/height: ${opt.selector}`);
     return { ...box, scale: flags.has("thumb") ? 0.5 : 1 };
   } catch (error) {
     if (transportFailure) throw error;
     await cleanup(); fail(error.message);
   }
 }
-// 整页截图不适合的两种页面：内容在内部容器里滚动，或有贴住视口的固定外壳。只提示，不改行为。
+// Two cases where full-page screenshots are unsuitable: content scrolls inside a container, or a fixed shell sticks to the viewport.
+// Warn without changing behavior.
 async function fullPageNote() {
   const kind = await evaluate(`(() => {
     const root = document.scrollingElement || document.documentElement;
@@ -1129,8 +1132,8 @@ async function fullPageNote() {
     }
     return "";
   })()`);
-  const note = kind === "inner" ? "--full：页面本身不滚动，内容在内部滚动区里，整页图和视口图相同；这类页面按视口图取证"
-    : kind === "shell" ? "--full：页面有贴住视口的固定侧栏或外壳，整页图里它只出现在第一屏；这类页面按视口图取证" : "";
+  const note = kind === "inner" ? "--full: the page itself does not scroll; content is in an internal scroll area, so full-page and viewport images are identical. Use the viewport image as evidence."
+    : kind === "shell" ? "--full: the page has a fixed sidebar or shell attached to the viewport; it appears only on the first screen in a full-page image. Use the viewport image as evidence." : "";
   if (note && !notices.includes(note)) notices.push(note);
   return note;
 }
@@ -1150,7 +1153,7 @@ const MASK_CSS = `*,*::before,*::after{text-shadow:none!important;-webkit-text-f
 ::placeholder{color:transparent!important}svg text,svg tspan{fill:transparent!important;stroke:transparent!important}`;
 const mask = () => evaluate(`(() => { const s = document.createElement("style"); s.id = "oil-mask"; s.textContent = ${JSON.stringify(MASK_CSS)}; document.head.append(s); return true; })()`);
 
-// 标注版：框和编号画在页面最上层，按文档坐标定位，整页截图时也对得上。
+// Annotated version: draw boxes and numbers above the page using document coordinates so they align in full-page captures too.
 async function mark() {
   for (const { selector } of marks) await locate(selector, "--mark", false);
   const result = await evaluate(`((selectors) => {
@@ -1162,15 +1165,15 @@ async function mark() {
     const missing = [];
     selectors.forEach(({ label, selector }) => {
       let found;
-      try { found = find(selector); } catch { missing.push(selector + "（选择器写错了）"); return; }
+      try { found = find(selector); } catch { missing.push(selector + " (invalid selector)"); return; }
       const boxes = found.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
-      if (!boxes.length) { missing.push(selector + (found.length ? "（元素不可见）" : "")); return; }
+      if (!boxes.length) { missing.push(selector + (found.length ? " (element not visible)" : "")); return; }
       boxes.forEach((r, j) => {
         const box = document.createElement("div");
         box.style.cssText = "position:absolute;box-sizing:border-box;border:2px solid " + color + ";border-radius:3px;" +
           "left:" + (r.left + scrollX - 4) + "px;top:" + (r.top + scrollY - 4) + "px;width:" + (r.width + 8) + "px;height:" + (r.height + 8) + "px";
         if (j === 0) {
-          // 小元素的编号放到框外，免得盖住元素；左边放不下就放右边。
+          // Place labels for small elements outside their boxes; use the right side if there is no room on the left.
           const small = r.width < 48 || r.height < 28;
           const pos = !small ? "left:-12px;top:-12px" : r.left + scrollX - 34 >= 0 ? "left:-30px;top:" + (r.height / 2 - 7) + "px" : "right:-30px;top:" + (r.height / 2 - 7) + "px";
           const tag = document.createElement("span");
@@ -1185,31 +1188,31 @@ async function mark() {
     document.body.append(layer);
     return missing;
   })(${JSON.stringify(marks)})`);
-  if (result.length) throw new Error(`--mark 找不到元素：${result.join("；")}`);
+  if (result.length) throw new Error(`--mark could not find elements: ${result.join("; ")}`);
 }
 const unmark = () => evaluate(`(document.getElementById("oil-mark")?.remove(), true)`);
 
-// ---------- 动作 ----------
+// ---------- Actions ----------
 // Serialized into the page; each helper includes its own dependencies.
 function hiddenReason(el) {
   const describe = (e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "");
   for (let e = el; e; e = e.parentElement) {
     const style = getComputedStyle(e);
-    const owner = e === el ? "" : "被祖先 " + describe(e) + " 隐藏：";
+    const owner = e === el ? "" : "Hidden by ancestor " + describe(e) + ": ";
     if (style.display === "none") return owner + "display:none";
     // An ancestor's hidden visibility can be overridden by the child.
     if (e === el && (style.visibility === "hidden" || style.visibility === "collapse")) {
       let owner = e;
       while (owner.parentElement && getComputedStyle(owner.parentElement).visibility === style.visibility) owner = owner.parentElement;
-      return (owner === el ? "" : "被祖先 " + describe(owner) + " 隐藏：") + "visibility:" + style.visibility;
+      return (owner === el ? "" : "Hidden by ancestor " + describe(owner) + ": ") + "visibility:" + style.visibility;
     }
     if (Number(style.opacity) === 0) return owner + "opacity:0";
     if (style.contentVisibility === "hidden") return owner + "content-visibility:hidden";
-    if (e !== el && e.tagName === "DETAILS" && !e.open && !e.querySelector(":scope > summary")?.contains(el)) return "被祖先 " + describe(e) + " 隐藏：details 未展开";
+    if (e !== el && e.tagName === "DETAILS" && !e.open && !e.querySelector(":scope > summary")?.contains(el)) return "Hidden by ancestor " + describe(e) + ": details is collapsed";
   }
   const r = el.getBoundingClientRect();
-  if (!r.width || !r.height) return "尺寸为 0（宽 " + r.width + "px，高 " + r.height + "px）";
-  if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return "被祖先或浏览器布局隐藏";
+  if (!r.width || !r.height) return "Zero size (width " + r.width + "px, height " + r.height + "px)";
+  if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return "Hidden by an ancestor or browser layout";
   return null;
 }
 // Normalize at lookup time so existing --dry-run selector objects remain byte-for-byte stable.
@@ -1222,7 +1225,7 @@ function compatibleSelector(selector) {
   let css = "", nth, depth = 0;
   const unsupported = () => {
     const value = filters[0]?.value ?? legacyText ?? "Send money";
-    const error = new Error(`无法转换选择器，收到 ${received}；请用文字定位或 CSS，序号从 0 开始`);
+    const error = new Error(`Could not convert selector ${received}; use text matching or CSS. Indexes start at 0.`);
     error.selectorExample = filters.length || legacyText !== null ? `text=${JSON.stringify(value)}` : `${!depth && css.trim() || ".item"} >> nth=1`;
     throw error;
   };
@@ -1346,12 +1349,12 @@ async function locate(selector, context, scroll = true, action = "click", params
           return parts.join(" > ");
         };
         const top = document.elementFromPoint(x, y);
-        if (top && top !== el && !el.contains(top)) warnings.push("中心点被 " + identify(top) + " 挡住，动作仍照常执行");
+        if (top && top !== el && !el.contains(top)) warnings.push("Center point is covered by " + identify(top) + "; performing the action anyway");
         const disabled = [];
         if (el.hasAttribute("disabled") || el.matches(":disabled")) disabled.push("disabled");
         if (el.getAttribute("aria-disabled")?.toLowerCase() === "true") disabled.push('aria-disabled="true"');
         if (getComputedStyle(el).pointerEvents === "none") disabled.push("pointer-events: none");
-        if (disabled.length) warnings.push("目标处于禁用状态（" + disabled.join("、") + "），动作仍照常执行");
+        if (disabled.length) warnings.push("Target is disabled (" + disabled.join(", ") + "); performing the action anyway");
       }
       return { x, y, warnings };
     }
@@ -1365,10 +1368,10 @@ async function locate(selector, context, scroll = true, action = "click", params
       for (const e of candidates) {
         const value = e.getAttribute(attr); if (seen.has(value)) continue; seen.add(value);
         const query = "[" + CSS.escape(attr) + "=" + JSON.stringify(value) + "]";
-        if (hints.length < 5) hints.push(attr + "=" + JSON.stringify(value) + (reason(e) ? "（不可见）" : ""));
+        if (hints.length < 5) hints.push(attr + "=" + JSON.stringify(value) + (reason(e) ? " (not visible)" : ""));
         if (!reason(e)) suggestions.push(query);
       }
-      if (!candidates.length && hints.length < 5) hints.push("页面没有属性 " + attr);
+      if (!candidates.length && hints.length < 5) hints.push("Page has no " + attr + " attribute");
     }
     if (selector.kind !== "css") {
       const distance = ${distance.toString()};
@@ -1377,13 +1380,13 @@ async function locate(selector, context, scroll = true, action = "click", params
       const wanted = selector.value.trim().replace(/\s+/g, " ");
       const contains = (t) => t.includes(wanted) || wanted.includes(t);
       texts.sort((a, b) => Number(contains(b)) - Number(contains(a)) || distance(a, wanted) - distance(b, wanted));
-      hints.push(...texts.slice(0, 5).map((t) => "可见文字 " + JSON.stringify(t)));
+      hints.push(...texts.slice(0, 5).map((t) => "Visible text " + JSON.stringify(t)));
       suggestions.push(...texts.slice(0, 5).map((t) => "text=" + JSON.stringify(t)));
     }
     if (!hints.length) {
       const prefix = css.replace(/\s*[^\s]+$/, "").replace(/[>+~]\s*$/, "").trim();
       let matches = []; try { if (prefix) matches = [...document.querySelectorAll(prefix)]; } catch {}
-      hints.push("去掉最后一段后 " + JSON.stringify(prefix || "（空）") + " 匹配 " + matches.length + " 个元素");
+      hints.push("Removing the last segment leaves " + JSON.stringify(prefix || "(empty)") + ", matching " + matches.length + " element(s)");
       if (matches.some((e) => !reason(e))) suggestions.push(prefix);
     }
     const closed = found[0]?.closest("details:not([open])"), summary = closed?.querySelector(":scope > summary");
@@ -1399,20 +1402,20 @@ async function locate(selector, context, scroll = true, action = "click", params
     return { opener, missing: !found.length, count: found.length, reasons: [...new Set(found.map(reason))].slice(0, 5), hints: hints.slice(0, 5), suggestion: suggestions[0], iframes, shadowRoots };
   })(${JSON.stringify(selector)})`);
   const source = selector.kind === "css" ? selector.value : selector.kind === "text" ? `text=${selector.value}` : `${selector.css}:has-text(${JSON.stringify(selector.value)})`;
-  const suffix = action === "drag" ? ` ${params.dx ?? 0} ${params.dy ?? 0}` : ["type", "fill"].includes(action) ? ` ${JSON.stringify(params.text ?? "文字")}` : action === "select" ? ` ${JSON.stringify(params.value ?? "选项")}` : "";
+  const suffix = action === "drag" ? ` ${params.dx ?? 0} ${params.dy ?? 0}` : ["type", "fill"].includes(action) ? ` ${JSON.stringify(params.text ?? "text")}` : action === "select" ? ` ${JSON.stringify(params.value ?? "option")}` : "";
   const example = result.opener && !result.suggestion ? `click ${result.opener}` : `${action} ${result.suggestion || (selector.kind === "css" ? ".open" : 'text="Send money"')}${suffix}`;
-  if (result.invalid && result.detail?.startsWith("无法转换选择器")) {
+  if (result.invalid && result.detail?.startsWith("Could not convert selector")) {
     const selectorExample = ["type", "fill", "select"].includes(action) ? JSON.stringify(result.selectorExample) : result.selectorExample;
     const rewrite = context === "--mark" ? `--mark ${quoteArg(`1=${result.selectorExample}`)}` : `${action} ${selectorExample}${suffix}`;
-    throw new Error(`${context}：${result.detail}；例如 ${rewrite}`);
+    throw new Error(`${context}: ${result.detail}. Example: ${rewrite}`);
   }
-  if (result.invalid) throw new Error(`${context}：收到 ${source}，不是合法的 CSS；支持文字写法 text="Send money" 和 button:has-text("Undo")，例如 ${action} text="Send money"${suffix}`);
-  const scope = result.iframes || result.shadowRoots ? `；选择器只在主文档里找，页面里有 ${result.iframes} 个 iframe、${result.shadowRoots} 个开放的 shadow root` : "";
-  if (result.missing) throw new Error(`${context}：找不到元素 ${source}；线索：${result.hints.join("；")}；例如 ${example}${scope}`);
-  if (result.count) throw new Error(`${context}：匹配到 ${result.count} 个元素 ${source}，但都不可见，不能操作（${result.reasons.join("；")}）；先执行让它出现的那一步，或换成当前可见的元素；线索：${result.hints.join("；")}；例如 ${example}`);
+  if (result.invalid) throw new Error(`${context}: ${source} is not valid CSS. Text selectors such as text="Send money" and button:has-text("Undo") are supported. Example: ${action} text="Send money"${suffix}`);
+  const scope = result.iframes || result.shadowRoots ? `; selectors search only the main document (${result.iframes} iframe(s), ${result.shadowRoots} open shadow root(s))` : "";
+  if (result.missing) throw new Error(`${context}: element not found: ${source}. Hints: ${result.hints.join("; ")}. Example: ${example}${scope}`);
+  if (result.count) throw new Error(`${context}: ${result.count} element(s) matched ${source}, but all are hidden and cannot be operated (${result.reasons.join("; ")}). First perform the action that reveals them or use a currently visible element. Hints: ${result.hints.join("; ")}. Example: ${example}${scope}`);
   for (const warning of result.warnings || []) {
-    const message = `${context}：${warning}`;
-    problems.push(message); console.log(`提示：${message}`);
+    const message = `${context}: ${warning}`;
+    problems.push(message); console.log(`Notice: ${message}`);
   }
   return result;
 }
@@ -1421,7 +1424,7 @@ const mouse = (type, x, y, extra = {}) => cdp("Input.dispatchMouseEvent", { type
 async function runSteps(steps = [], observer = {}) {
   for (const [i, step] of steps.entries()) {
     const { action, selector, params } = step;
-    const context = `第 ${i + 1} 步「${step.raw}」`;
+    const context = `Step ${i + 1} "${step.raw}"`;
     await during(`${currentContext} / ${context}`, async () => {
       await observer.step?.(step, i);
       if (action === "wait") { await sleep(params.ms); return; }
@@ -1429,7 +1432,7 @@ async function runSteps(steps = [], observer = {}) {
         const end = Date.now() + timeoutMs(5000);
         while (true) {
           try { await locate(selector, context, false, action, params); break; }
-          catch (error) { if ((!error.message.includes("找不到元素") && !error.message.includes("都不可见")) || Date.now() >= end) throw error; await sleep(100); }
+          catch (error) { if ((!error.message.includes("element not found") && !error.message.includes("all are hidden")) || Date.now() >= end) throw error; await sleep(100); }
         }
         return;
       }
@@ -1456,9 +1459,9 @@ async function runSteps(steps = [], observer = {}) {
         await evaluate(`(() => {
           const el = (${findSource})(${JSON.stringify(selector)})[0];
           el.focus();
-          ${action === "select" ? `if (!(el instanceof HTMLSelectElement)) throw new Error(${JSON.stringify(`${context}：select 需要原生下拉框；例如 select #country China`)});
+          ${action === "select" ? `if (!(el instanceof HTMLSelectElement)) throw new Error(${JSON.stringify(`${context}: select requires a native dropdown. Example: select #country China`)});
           const option = [...el.options].find((o) => o.value === ${JSON.stringify(params.value)}) || [...el.options].find((o) => o.textContent.trim() === ${JSON.stringify(params.value)});
-          if (!option) throw new Error(${JSON.stringify(`${context}：找不到下拉选项 ${params.value}；例如 select #country China`)});
+          if (!option) throw new Error(${JSON.stringify(`${context}: dropdown option not found: ${params.value}. Example: select #country China`)});
           el.value = option.value; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true }));` : action === "fill" ? `
           if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
             const prototype = el instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
@@ -1468,7 +1471,7 @@ async function runSteps(steps = [], observer = {}) {
             el.replaceChildren(); el.textContent = ${JSON.stringify(params.text)};
             const range = document.createRange(); range.selectNodeContents(el); range.collapse(false);
             const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range);
-          } else throw new Error(${JSON.stringify(`${context}：fill 需要输入框、文本域或可编辑元素；例如 fill #message "hello world"`)});
+          } else throw new Error(${JSON.stringify(`${context}: fill requires an input, textarea, or editable element. Example: fill #message "hello world"`)});
           el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
           el.dispatchEvent(new Event("change", { bubbles: true }));` : ""}
           return true;
@@ -1490,20 +1493,20 @@ async function runSteps(steps = [], observer = {}) {
   }
 }
 
-// ---------- 本地拼图和录屏序列：共享同一份等比例排版 ----------
+// ---------- Local image stitching and recording sequences: share one proportional layout ----------
 async function composeImages(items, file, columns, crop = null) {
   const example = stitching ? '--stitch before.png --stitch after.png --columns 2 --out shots' : 'page.html --record --frames 8 --columns 4 --out shots';
   const types = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".avif": "image/avif", ".bmp": "image/bmp", ".svg": "image/svg+xml" };
   const inputs = items.map((item, i) => {
     try { return { ...item, data: `data:${types[extname(item.path).toLowerCase()] || "application/octet-stream"};base64,${readFileSync(item.path).toString("base64")}` }; }
-    catch (error) { throw new Error(`拼图第 ${i + 1} 张图片读取失败，收到 ${item.path}（${error.code || error.message}）；例如 --stitch before.png --label "修改前" --out shots`); }
+    catch (error) { throw new Error(`Could not read stitch image ${i + 1}: ${item.path} (${error.code || error.message}). Example: --stitch before.png --label "Before" --out shots`); }
   });
   // Render off the recorded page so its scripts, styles and fonts cannot alter the composition.
   await open("data:text/html,<meta charset=utf-8><meta http-equiv=Content-Security-Policy content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'\">", 0);
   const result = await evaluate(`(async (items, columns, crop) => {
     const images = await Promise.all(items.map((item, i) => new Promise((ok, no) => {
       const image = new Image(); image.onload = () => ok(image);
-      image.onerror = () => no(new Error('拼图第 ' + (i + 1) + ' 张图片无法解码，收到 ' + item.path + '；例如 --stitch before.png --label "修改前" --out shots'));
+      image.onerror = () => no(new Error('Could not decode stitch image ' + (i + 1) + ': ' + item.path + '; example: --stitch before.png --label "Before" --out shots'));
       image.src = item.data;
     })));
     const margin = 24, gap = 16, lineHeight = 24;
@@ -1511,9 +1514,9 @@ async function composeImages(items, file, columns, crop = null) {
     const regions = images.map((image, i) => {
       const scale = items[i].matchWidth !== undefined ? items[0].matchWidth / items[i].matchWidth : (items[i].scale ?? 1);
       const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
-      if (![scale, width, height].every((n) => Number.isFinite(n) && n > 0)) throw new Error('拼图第 ' + (i + 1) + ' 张图片的比例过大或过小，收到 ' + scale + '；例如 ' + ${JSON.stringify(SCALE_EXAMPLE)});
-      if (items[i].matchWidth > image.naturalWidth) throw new Error('拼图第 ' + (i + 1) + ' 张共有元素宽超出原图宽，收到 ' + items[i].matchWidth + '，原图宽 ' + image.naturalWidth + '；例如 ' + ${JSON.stringify(STITCH_EXAMPLE)});
-      if (crop && (crop.x + crop.width > width + 1e-7 || crop.y + crop.height > height + 1e-7)) throw new Error('拼图第 ' + (i + 1) + ' 张裁切超出图片，收到 ' + JSON.stringify(crop) + '，统一比例后为 ' + width + '×' + height + '；缩小裁切范围或先去掉 --crop 查看整图，例如 ' + ${JSON.stringify(SCALE_EXAMPLE)});
+      if (![scale, width, height].every((n) => Number.isFinite(n) && n > 0)) throw new Error('Stitch image ' + (i + 1) + ' has an invalid scale ' + scale + '; example: ' + ${JSON.stringify(SCALE_EXAMPLE)});
+      if (items[i].matchWidth > image.naturalWidth) throw new Error('Shared element width exceeds the original width for stitch image ' + (i + 1) + ': got ' + items[i].matchWidth + ', original width ' + image.naturalWidth + '; example: ' + ${JSON.stringify(STITCH_EXAMPLE)});
+      if (crop && (crop.x + crop.width > width + 1e-7 || crop.y + crop.height > height + 1e-7)) throw new Error('Crop exceeds stitch image ' + (i + 1) + ': ' + JSON.stringify(crop) + ', size after normalization is ' + width + '×' + height + '; reduce the crop or remove --crop to inspect the full image. Example: ' + ${JSON.stringify(SCALE_EXAMPLE)});
       const region = crop || { x: 0, y: 0, width, height };
       return { scale, width: region.width, height: region.height,
         sourceCrop: { x: region.x / scale, y: region.y / scale, width: region.width / scale, height: region.height / scale } };
@@ -1549,7 +1552,7 @@ async function composeImages(items, file, columns, crop = null) {
     dimensions.forEach((item, i) => { const row = Math.floor(i / columns); heights[row] = Math.max(heights[row] || 0, item.height + item.labelHeight); });
     canvas.width = columns * cell + (columns - 1) * gap + margin * 2;
     canvas.height = heights.reduce((sum, height) => sum + height, 0) + (heights.length - 1) * gap + margin * 2;
-    if (canvas.width > 32767 || canvas.height > 32767 || canvas.width * canvas.height > 67108864) throw new Error('拼图画布过大，收到 ' + canvas.width + '×' + canvas.height + '；请减少图片/帧数或调整列数，例如 ' + ${JSON.stringify(example)});
+    if (canvas.width > 32767 || canvas.height > 32767 || canvas.width * canvas.height > 67108864) throw new Error('Stitch canvas is too large: ' + canvas.width + '×' + canvas.height + '; reduce the image/frame count or adjust columns. Example: ' + ${JSON.stringify(example)});
     ctx.fillStyle = '#ececea'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.font = font; ctx.textBaseline = 'top';
     let top = margin;
@@ -1564,7 +1567,7 @@ async function composeImages(items, file, columns, crop = null) {
       return { ...item, x, y: top, label: items[i].label || '', labelY: top + item.height + 8 };
     });
     const data = canvas.toDataURL('image/png').split(',')[1];
-    if (!data) throw new Error('拼图无法导出 PNG；请减少图片/帧数，例如 ' + ${JSON.stringify(example)});
+    if (!data) throw new Error('Could not export stitched PNG; reduce the image/frame count. Example: ' + ${JSON.stringify(example)});
     return { data, width: canvas.width, height: canvas.height, columns, ...(crop ? { crop } : {}), items: layout };
   })(${JSON.stringify(inputs)}, ${columns}, ${JSON.stringify(crop)})`);
   writeFileSync(file, Buffer.from(result.data, "base64"));
@@ -1572,7 +1575,7 @@ async function composeImages(items, file, columns, crop = null) {
   return { file: basename(file), ...layout };
 }
 
-// ---------- 并排图：用同一个浏览器把截图排成一张 ----------
+// ---------- Side-by-side sheet: arrange screenshots captured by the same browser ----------
 async function sheet(items, file, w, h) {
   const cell = Math.min(w, 420);
   const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -1589,9 +1592,9 @@ figcaption{margin-top:10px}</style><main>${figures}</main>`;
   return screenshot(file, true);
 }
 
-// ---------- 对比图：截图还原时和参考图并排、叠加、出差异热图 ----------
+// ---------- Comparison image: place the screenshot beside the reference, overlay them, and render a difference heatmap ----------
 const IMAGE_TYPES = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
-const CELLS = ["左上", "中上", "右上", "左中", "正中", "右中", "左下", "中下", "右下"];
+const CELLS = ["top-left", "top-center", "top-right", "middle-left", "center", "middle-right", "bottom-left", "bottom-center", "bottom-right"];
 async function compare(buildPath, refPath, file) {
   const ref = `data:${IMAGE_TYPES[extname(refPath).toLowerCase()]};base64,${readFileSync(refPath).toString("base64")}`;
   const build = `data:image/png;base64,${readFileSync(buildPath).toString("base64")}`;
@@ -1599,17 +1602,18 @@ async function compare(buildPath, refPath, file) {
 <style>body{margin:0;padding:28px;background:#ececea;font:13px -apple-system,"PingFang SC",sans-serif;color:#555}
 main{display:grid;grid-template-columns:repeat(2,720px);gap:24px 20px;align-items:start}figure{margin:0}
 canvas{width:100%;display:block;border-radius:8px;box-shadow:0 1px 3px #0002;background:#fff}figcaption{margin-top:8px}</style>
-<main><figure><canvas id="ref"></canvas><figcaption>参考</figcaption></figure><figure><canvas id="build"></canvas><figcaption>当前</figcaption></figure>
-<figure><canvas id="overlay"></canvas><figcaption>叠加（当前 50% 盖在参考上）</figcaption></figure><figure><canvas id="diff"></canvas><figcaption id="note">差异</figcaption></figure></main>
+<main><figure><canvas id="ref"></canvas><figcaption>Reference</figcaption></figure><figure><canvas id="build"></canvas><figcaption>Current</figcaption></figure>
+<figure><canvas id="overlay"></canvas><figcaption>Overlay (current at 50% over reference)</figcaption></figure><figure><canvas id="diff"></canvas><figcaption id="note">Difference</figcaption></figure></main>
 <script>(async () => {
-  const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("参考图打不开")); i.src = src; });
+  const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("Could not open reference image")); i.src = src; });
   const [ref, build] = await Promise.all([load(${JSON.stringify(ref)}), load(${JSON.stringify(build)})]);
   const W = build.naturalWidth, refH = Math.round(ref.naturalHeight * W / ref.naturalWidth), H = Math.min(refH, build.naturalHeight);
   const paint = (id, fn) => { const c = document.getElementById(id); c.width = W; c.height = H; const x = c.getContext("2d"); fn(x); return x; };
   paint("ref", (x) => x.drawImage(ref, 0, 0, W, refH));
   paint("build", (x) => x.drawImage(build, 0, 0));
   paint("overlay", (x) => { x.drawImage(ref, 0, 0, W, refH); x.globalAlpha = 0.5; x.drawImage(build, 0, 0); });
-  // 缩到 480 宽再逐像素比颜色：任一通道差超过 0.1 算“有差异”，忽略抗锯齿和一两像素的错位
+  // Scale to 480 pixels wide and compare colors pixel by pixel. A channel difference over 0.1 counts as a mismatch;
+  // this ignores antialiasing and offsets of a pixel or two.
   const sw = 480, sh = Math.max(1, Math.round(H * sw / W));
   const sample = (img) => { const c = document.createElement("canvas"); c.width = sw; c.height = sh; const x = c.getContext("2d", { willReadFrequently: true });
     const k = img.naturalWidth / W; x.drawImage(img, 0, 0, img.naturalWidth, H * k, 0, 0, sw, sh); return x.getImageData(0, 0, sw, sh).data; };
@@ -1639,16 +1643,16 @@ canvas{width:100%;display:block;border-radius:8px;box-shadow:0 1px 3px #0002;bac
   await open(`file://${tmp}`);
   let result = null;
   for (let i = 0; i < 50 && !result; i++) { result = await evaluate(`window.__compare || null`); if (!result) await sleep(100); }
-  if (!result || result.error) throw new Error(`对比图没做出来：${result?.error || "超时"}`);
+  if (!result || result.error) throw new Error(`Could not create comparison image: ${result?.error || "timeout"}`);
   await screenshot(file, true);
   const worst = result.cells.map((v, i) => ({ v, i })).sort((x, y) => y.v - x.v).slice(0, 3).map(({ v, i }) => `${CELLS[i]} ${v}%`);
   const gap = Math.abs(result.refHeight - result.buildHeight) / result.buildHeight > 0.05
-    ? `；参考图按宽度缩放后高 ${result.refHeight}px，截图高 ${result.buildHeight}px，只比了重叠部分` : "";
+    ? `; reference height after width scaling: ${result.refHeight}px, screenshot height: ${result.buildHeight}px; compared only the overlapping area` : "";
   return { file: basename(file), overall: result.overall, cells: Object.fromEntries(CELLS.map((c, i) => [c, result.cells[i]])),
-    message: `${basename(file)}：差异明显的像素占 ${result.overall}%，最多的格子 ${worst.join("、")}${gap}` };
+    message: `${basename(file)}: ${result.overall}% of pixels differ significantly; largest cells: ${worst.join(", ")}${gap}` };
 }
 
-// 外部编码也异步运行，浏览器断开时不会被同步编码挡住。
+// Run external encoding asynchronously so it cannot block on a browser disconnect.
 function runFfmpeg(args, timeout) {
   return new Promise((ok) => {
     const child = spawn("ffmpeg", args, { stdio: ["ignore", "ignore", "pipe"] });
@@ -1669,7 +1673,7 @@ function runFfmpeg(args, timeout) {
   });
 }
 
-// ---------- 录屏 ----------
+// ---------- Recording ----------
 // Keep finite animation intervals even after a short feedback has finished. Runs before page scripts.
 function recordTiming() {
   let baseline = new Set(), start = null, end = null, raf, active = true;
@@ -1695,7 +1699,7 @@ function recordTiming() {
 }
 async function frameDifference(first, second) {
   return evaluate(`(async () => {
-    const load = (data) => new Promise((ok, no) => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => no(new Error("录屏末帧无法解码")); img.src = "data:image/jpeg;base64," + data; });
+    const load = (data) => new Promise((ok, no) => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => no(new Error("Could not decode the final recording frame")); img.src = "data:image/jpeg;base64," + data; });
     const a = await load(${JSON.stringify(readFileSync(first).toString("base64"))});
     const b = await load(${JSON.stringify(readFileSync(second).toString("base64"))});
     if (a.width !== b.width || a.height !== b.height) return { different: true, dimensions: [a.width, a.height, b.width, b.height] };
@@ -1756,7 +1760,8 @@ async function record(url, w, h, { steps = [], name = "", entry = flags.has("ent
     await setViewport(w, h, zoom);
     ({ identifier } = await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `(${recordTiming.toString()})()` }));
     if (entry) {
-      // 起始的空白页自己写明白底：系统是深色主题时，浏览器会把 about:blank 画成深灰，同一段录屏换台机器开头就不一样。
+      // Set an explicit white background on the initial blank page. In a dark system theme, browsers can render about:blank dark gray,
+      // making the same recording start differently on another machine.
       await open("data:text/html,<html style='background:%23fff'>", 0);
       // Seed the video with a painted blank page, never the preceding evidence item.
       frames.push(await captureFrame("blank"));
@@ -1802,7 +1807,7 @@ async function record(url, w, h, { steps = [], name = "", entry = flags.has("ent
           const original = `record${name ? "-" + name : ""}-stream-end.jpg`;
           writeFileSync(join(out, original), readFileSync(streamEnd.name));
           consistency.original = original;
-          warnings.push(`录屏末帧与静止截图差异明显，可能没拍全；静止终态以 ${motion}-end.jpg 为准，已补为录像最后一帧，原末帧保留在 ${original}；过渡请单独重录：${currentRetryCommand} --hold 2000`);
+          warnings.push(`The final recording frame differs substantially from the still screenshot and may be incomplete. Use ${motion}-end.jpg as the still end state; it replaced the video's final frame, and the original is retained at ${original}. Record the transition separately: ${currentRetryCommand} --hold 2000`);
         }
       }
     }
@@ -1810,7 +1815,7 @@ async function record(url, w, h, { steps = [], name = "", entry = flags.has("ent
     const issues = await check();
     await cdp("Page.stopScreencast");
     listeners.splice(listeners.indexOf(onFrame), 1);
-    if (!frames.length) throw new Error("录屏没有拿到画面");
+    if (!frames.length) throw new Error("Recording captured no frames");
     if (final) {
       // The stream may deliver a frame from after --hold while checks are running.
       while (frames.length > 1 && frames.at(-1).t > finished) frames.pop();
@@ -1843,22 +1848,22 @@ async function record(url, w, h, { steps = [], name = "", entry = flags.has("ent
     let sequenceMessage = "";
     if (opt.frames !== undefined) {
       const samples = sequenceFrames(frames, finished, Number(opt.frames));
-      const sequence = await during(`${currentContext} / 录屏多帧序列`, () => composeImages(samples.map((frame) => ({ ...frame, label: `${(frame.timeMs / 1000).toFixed(3)} s` })), join(out, `${motion}-sequence.png`), Number(opt.columns || Math.min(4, samples.length))));
+      const sequence = await during(`${currentContext} / Recording frame sequence`, () => composeImages(samples.map((frame) => ({ ...frame, label: `${(frame.timeMs / 1000).toFixed(3)} s` })), join(out, `${motion}-sequence.png`), Number(opt.columns || Math.min(4, samples.length))));
       details.sequence = { ...sequence, frames: samples.map(({ path, ...time }) => time) };
-      sequenceMessage = ` 和 ${sequence.file}`;
+      sequenceMessage = ` and ${sequence.file}`;
     }
-    if (opt.frames !== undefined && !flags.has("record")) return { issues, ...details, message: `序列图：${details.sequence.file}（${(finished - frames[0].t).toFixed(1)} 秒），未编码视频` };
+    if (opt.frames !== undefined && !flags.has("record")) return { issues, ...details, message: `Sequence image: ${details.sequence.file} (${(finished - frames[0].t).toFixed(1)} seconds); no video encoded` };
     const ffmpeg = (await runFfmpeg(["-version"], 5000)).status === 0;
-    if (!ffmpeg) return { issues, ...details, failed: true, message: `录屏：没装 ffmpeg，只留了 ${motion}-start/mid/end.jpg 三帧${sequenceMessage}` };
+    if (!ffmpeg) return { issues, ...details, failed: true, message: `Recording: ffmpeg is not installed; kept only ${motion}-start/mid/end.jpg${sequenceMessage}` };
     // Generated basenames are safe for concat's quoting, even when --out contains an apostrophe.
     // Keep the final still frame through the end of --hold; screencasts only emit changed frames.
     const list = screencastList(frames, finished);
     writeFileSync(join(dir, "list.txt"), list);
     const r = await runFfmpeg(["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", join(dir, "list.txt"),
       "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,fps=30", "-pix_fmt", "yuv420p", join(out, video)], 60000);
-    if (r.status !== 0) return { issues, ...details, failed: true, message: `录屏：ffmpeg 合成失败（${r.error?.code === "ETIMEDOUT" ? `${60 * timeoutScale} 秒内没有合成完成` : r.error?.message || r.stderr.trim().split("\n").pop()}），已保留 ${motion}-start/mid/end.jpg 三帧${sequenceMessage}` };
+    if (r.status !== 0) return { issues, ...details, failed: true, message: `Recording: ffmpeg encoding failed (${r.error?.code === "ETIMEDOUT" ? `did not finish within ${60 * timeoutScale} seconds` : r.error?.message || r.stderr.trim().split("\n").pop()}); retained ${motion}-start/mid/end.jpg${sequenceMessage}` };
     rmSync(dir, { recursive: true, force: true });
-    return { issues, ...details, message: `录屏：${video}（${(finished - frames[0].t).toFixed(1)} 秒）和 ${motion}-start/mid/end.jpg${sequenceMessage}` };
+    return { issues, ...details, message: `Recording: ${video} (${(finished - frames[0].t).toFixed(1)} seconds), ${motion}-start/mid/end.jpg${sequenceMessage}` };
   } finally {
     const index = listeners.indexOf(onFrame); if (index >= 0) listeners.splice(index, 1);
     try { if (!transportFailure && !browserNeedsRestart) await cdp("Page.stopScreencast"); }
@@ -1874,7 +1879,7 @@ async function record(url, w, h, { steps = [], name = "", entry = flags.has("ent
 }
 
 
-// ---------- 动效探测 ----------
+// ---------- Motion detection ----------
 // Runs before page scripts: records which elements animate in each phase and how far they move.
 const MOTION_PROBE = `(() => {
   if (window.__oilMotion) return;
@@ -1894,7 +1899,7 @@ const MOTION_PROBE = `(() => {
   addEventListener("transitionrun", (e) => touch(e.target, "transition:" + e.propertyName), true);
   new MutationObserver((list) => { for (const m of list) touch(m.target, "js:" + m.attributeName); })
     .observe(document, { subtree: true, attributes: true, attributeFilter: ["style", "transform", "viewBox", "d", "x", "y", "cx", "cy", "r", "points", "opacity", "stroke-dashoffset"] });
-  // 首屏阶段按视口坐标量：被固定住的舞台不算在动，舞台里的层次变化才算。
+  // Measure the hero phase in viewport coordinates: the fixed stage itself is not motion, but changes in its layers are.
   function read(el) {
     const r = el.getBoundingClientRect();
     const page = phase === "hero" ? 0 : 1;
@@ -1979,30 +1984,30 @@ async function probeMotion(url, w, h, steps = []) {
     phases.scroll = await evaluate(`__oilMotion.summary("scroll")`);
 
     const issues = [];
-    const names = { load: "首次进入", steps: "--steps 动作", hero: "首屏滚动", scroll: "从头滚到底" };
+    const names = { load: "Initial entrance", steps: "--steps action", hero: "Hero scroll", scroll: "Full-page scroll" };
     const weak = (p) => p.maxMove < 4 && p.maxSize < 0.02 && p.maxOpacity < 0.3;
     for (const [k, p] of Object.entries(phases)) {
-      // 首屏景深是可选手法：只报告层数和幅度，供选了它的页面核对，不记为问题。
+      // Hero depth is optional; report its layer count and range for pages that use it, but do not flag its absence.
       if (k === "hero") {
         p.layers = p.top.filter((i) => i.size >= 0.05 || i.move >= h * 0.05).length;
         continue;
       }
       if (k === "scroll") {
         p.scrollable = scrollable;
-        if (!p.elements && scrollable) issues.push("滚动：没有检测到随滚动出现的变化；落地页、品牌页、发布页和展览页需要一段滚动叙事");
+        if (!p.elements && scrollable) issues.push("Scroll: no scroll-triggered changes detected; landing, brand, launch, and exhibition pages need a scroll narrative");
         continue;
       }
-      if (!p.elements) issues.push(`${names[k]}：没有检测到动画${k === "load" && !steps.length ? "；交互动效要配 --steps 才能探测到" : ""}`);
-      else if (p.loops === p.elements) issues.push(`${names[k]}：只有持续循环的动画，没有一次性的${k === "load" ? "出场" : "反馈"}`);
-      else if (weak(p)) issues.push(`${names[k]}：动画幅度太小，看不出来（最大位移 ${p.maxMove}px，尺寸变化 ${(p.maxSize * 100).toFixed(1)}%，透明度变化 ${p.maxOpacity}）`);
+      if (!p.elements) issues.push(`${names[k]}: no animation detected${k === "load" && !steps.length ? "; interaction-triggered motion requires --steps to be detected" : ""}`);
+      else if (p.loops === p.elements) issues.push(`${names[k]}: only continuous looping animation detected; no one-time ${k === "load" ? "entrance" : "feedback"}`);
+      else if (weak(p)) issues.push(`${names[k]}: motion is too subtle to notice (maximum movement ${p.maxMove}px, size change ${(p.maxSize * 100).toFixed(1)}%, opacity change ${p.maxOpacity})`);
     }
-    const brief = (k, p) => k === "scroll" && !p.scrollable ? "页面不滚动，跳过滚动检查" : k === "hero" ? `首屏滚动 ${p.layers} 层在变，最大缩放 ${(p.maxSize * 100).toFixed(1)}%，最大位移 ${p.maxMove}px`
-      : `${names[k]} ${p.elements} 个元素在动，最大位移 ${p.maxMove}px，透明度变化 ${p.maxOpacity}`;
-    return { phases, issues: [...problems, ...issues], message: "动效探测：" + Object.entries(phases).map(([k, p]) => brief(k, p)).join("；") };
+    const brief = (k, p) => k === "scroll" && !p.scrollable ? "Page does not scroll; skipping scroll check" : k === "hero" ? `Hero scroll: ${p.layers} layer(s) changed, maximum scale ${(p.maxSize * 100).toFixed(1)}%, maximum movement ${p.maxMove}px`
+      : `${names[k]}: ${p.elements} element(s) moved, maximum movement ${p.maxMove}px, opacity change ${p.maxOpacity}`;
+    return { phases, issues: [...problems, ...issues], message: "Motion check: " + Object.entries(phases).map(([k, p]) => brief(k, p)).join("; ") };
   } finally { await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier }); }
 }
 
-// ---------- 主流程 ----------
+// ---------- Main flow ----------
 const bases = [];
 for (const candidate of targets) bases.push(await resolveTarget(candidate.target));
 let base = bases[0], activeTarget = targets[0];
@@ -2024,7 +2029,7 @@ function reserveFamily(preferred, files) {
   let name = preferred, n = 2;
   while (files(name).some((file) => usedFiles.has(file))) name = `${preferred ? preferred + "-" : ""}${n++}`;
   files(name).forEach((file) => usedFiles.add(file));
-  if (name !== preferred) notices.push(`文件名冲突，已区分：${files(preferred)[0]} → ${files(name)[0]}`);
+  if (name !== preferred) notices.push(`Filename conflict; disambiguated: ${files(preferred)[0]} → ${files(name)[0]}`);
   return name;
 }
 saveFatalReport = (error) => {
@@ -2035,11 +2040,11 @@ const evidence = flags.has("evidence");
 // One completed item produces one stderr progress line; stdout keeps its existing summary.
 let completed = 0, progressTotal = 0;
 function progress(file, failed = false) {
-  console.error(`[${++completed}/${progressTotal}] ${file} ${failed === "skipped" ? "跳过，已记入报告" : failed ? "失败，已记入报告" : "完成"}`);
+  console.error(`[${++completed}/${progressTotal}] ${file} ${failed === "skipped" ? "skipped; recorded in report" : failed ? "failed; recorded in report" : "complete"}`);
 }
 function skipped(file, metadata, reason) {
   report.push({ file, ...metadata, skipped: true, issues: [reason] });
-  lines.push(`${file}  ⚠ 跳过：${reason}`); progress(file, "skipped");
+  lines.push(`${file}  ⚠ Skipped: ${reason}`); progress(file, "skipped");
 }
 function retryItem(file, metadata, extra = "") {
   const group = groups.find((g) => g.reportName === (metadata.group || "") && !(evidence && file.endsWith(".png")));
@@ -2065,9 +2070,9 @@ async function item(file, metadata, work, extra = "") {
   catch (error) {
     if (transportFailure) throw error;
     report.push({ file, ...metadata, failed: true, issues: [...problems, error.message] });
-    lines.push(`${file}  ⚠ 失败：${error.message}`); process.exitCode = 1; failed = true;
+    lines.push(`${file}  ⚠ Failed: ${error.message}`); process.exitCode = 1; failed = true;
     // Ordinary one-item failures retain their old stderr diagnostic; batches can finish the rest.
-    console.error(`shoot：${error.message}`);
+    console.error(`shoot: ${error.message}`);
   }
   progress(file, failed || report.slice(firstResult).some((r) => r.failed));
 }
@@ -2097,13 +2102,13 @@ async function captureBatch(selectedStates, selectedZooms, selectedGroups, useMa
         await screenshot(file, flags.has("full"), selector ? await selectorClip() : thumb ? { x: 0, y: 0, width: w, height: h, scale: 0.5 } : null);
         const issues = await check(), hints = thumb ? [] : await lint();
         entry = { file: basename(file), ...meta, ...(thumb ? { thumb: true } : {}), animationWaitMs, issues, lint: hints, ...(note ? { note } : {}) };
-        lines.push(`${basename(file)}${issues.length ? "  ⚠ " + issues.join("；") : ""}${hints.length ? "  ◇ 可读性提示：" + lintLine(hints) : ""}`);
+        lines.push(`${basename(file)}${issues.length ? "  ⚠ " + issues.join("; ") : ""}${hints.length ? "  ◇ Readability hints: " + lintLine(hints) : ""}`);
         report.push(entry); shots.push({ path: file, label: state || "page" });
         if (batchMode) targetShots.push({ path: file, label: [meta.name, state, suffix].filter(Boolean).join(" · ") });
       });
       if (!shots.some((shot) => basename(shot.path) === `${name}.png`)) {
         for (const extra of [marks.length && "marked", useMask && "masked", refImage && "compare"].filter(Boolean)) {
-          skipped(`${name}-${extra}.png`, meta, `原截图 ${name}.png 失败，无法生成这一项`);
+          skipped(`${name}-${extra}.png`, meta, `Original screenshot ${name}.png failed; cannot create this item`);
         }
         continue;
       }
@@ -2133,12 +2138,12 @@ async function captureBatch(selectedStates, selectedZooms, selectedGroups, useMa
       if (shots.length > 1) await item(`${sheetName}.png`, meta, async () => {
         lines.push(basename(await sheet(shots, join(out, `${sheetName}.png`), w, h)));
       });
-      else skipped(`${sheetName}.png`, meta, `只收到 ${shots.length} 张成功截图，并排图至少需要 2 张`);
+      else skipped(`${sheetName}.png`, meta, `Only ${shots.length} successful screenshot(s); a side-by-side sheet requires at least 2`);
       if (useMask) {
         if (masked.length > 1) await item(`${sheetName}-masked.png`, meta, async () => {
           lines.push(basename(await sheet(masked, join(out, `${sheetName}-masked.png`), w, h)));
         });
-        else skipped(`${sheetName}-masked.png`, meta, `只收到 ${masked.length} 张成功遮字图，并排图至少需要 2 张`);
+        else skipped(`${sheetName}-masked.png`, meta, `Only ${masked.length} successful text-masked screenshot(s); a side-by-side sheet requires at least 2`);
       }
     }
   }
@@ -2149,7 +2154,7 @@ async function motionBatch() {
     const meta = { state: states[0], size: `${sizes[0].w}x${sizes[0].h}`, zoom: 1, ...(group.reportName ? { group: group.reportName } : {}) };
     await item(file, meta, async () => {
       const result = await probeMotion(withState(states[0]), sizes[0].w, sizes[0].h, group.steps);
-      lines.push(result.message + (result.issues.length ? "  ⚠ " + result.issues.join("；") : ""));
+      lines.push(result.message + (result.issues.length ? "  ⚠ " + result.issues.join("; ") : ""));
       report.push({ file, ...meta, motion: result.phases, issues: result.issues });
     });
   }
@@ -2181,7 +2186,7 @@ try {
     await item("stitch.png", {}, async () => {
       const result = await composeImages(stitchInputs, join(out, "stitch.png"), Number(opt.columns || 2), opt.crop);
       report.push({ ...result, issues: [] });
-      lines.push(`拼图：${result.file}（${result.width}×${result.height}，${result.columns} 列）`);
+      lines.push(`Stitch: ${result.file} (${result.width}×${result.height}, ${result.columns} columns)`);
     });
   } else {
     for (const [index, candidate] of targets.entries()) {
@@ -2212,20 +2217,20 @@ try {
         const result = await composeImages(targetShots, join(out, "sheet.png"), targetShots.length);
         report.push({ ...result, issues: [] }); lines.push("sheet.png");
       });
-      else skipped("sheet.png", {}, `只收到 ${targetShots.length} 张成功截图，并排图至少需要 2 张`);
+      else skipped("sheet.png", {}, `Only ${targetShots.length} successful screenshot(s); a side-by-side sheet requires at least 2`);
     }
   }
-} catch (error) { if (!transportFailure) console.error(`shoot：${error.message}`); process.exitCode = 1; }
+} catch (error) { if (!transportFailure) console.error(`shoot: ${error.message}`); process.exitCode = 1; }
 writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2));
-console.log(`输出目录：${out}`);
+console.log(`Output directory: ${out}`);
 for (const notice of notices) console.log(`- ${notice}`);
 for (const l of lines) console.log(`- ${l}`);
 const total = report.reduce((n, r) => n + r.issues.length, 0);
-if (report.length) console.log(total ? `发现 ${total} 个问题，详见 report.json` : `检查通过：没有控制台错误、横向溢出或加载失败的图片${flags.has("motion") ? "，三段动效都检测到了" : ""}`);
+if (report.length) console.log(total ? `${total} issue(s) found; see report.json` : `Checks passed: no console errors, horizontal overflow, or failed image loads${flags.has("motion") ? "; all three motion phases were detected" : ""}`);
 const hinted = [...new Set(report.flatMap((r) => (r.lint || []).map((i) => i.label)))];
-if (hinted.length) console.log(`可读性与渲染提示 ${hinted.length} 类：${hinted.join("、")}。详见 report.json 的 lint`);
+if (hinted.length) console.log(`${hinted.length} readability/rendering hint type(s): ${hinted.join(", ")}. See lint in report.json.`);
 const reviewerManual = resolve(dirname(process.argv[1]), "../references/reviewer-manual.md");
-if (evidence && existsSync(reviewerManual)) console.log(`评审交接：将 ${reviewerManual} 与证据目录 ${out} 传给独立评审子 Agent`);
+if (evidence && existsSync(reviewerManual)) console.log(`Review handoff: give ${reviewerManual} and evidence directory ${out} to an independent reviewer subagent`);
 finishing = true;
 await cleanup();
 process.exit(process.exitCode || 0);

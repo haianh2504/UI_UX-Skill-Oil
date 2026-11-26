@@ -34,8 +34,8 @@ class ExplorerBuildTests(unittest.TestCase):
         self.manifest = self.folder / "manifest.json"
         self.output = self.folder / "output" / "explore.html"
         self.source = self.folder / "sample.html"
-        self.source.write_text('<!doctype html><html><head><style>body{color:#123}</style></head><body>同一内容<script>window.bad=true</script></body></html>', encoding="utf-8")
-        self.data = {"schemaVersion": 1, "project": "项目", "brief": "同一内容比较", "round": "01", "candidates": [{"id": "a", "name": "方向一", "concept": "编辑式", "typography": "宋体与黑体", "palette": ["#112233", "#fff"], "traits": ["大标题"], "kind": "html", "source": "sample.html"}]}
+        self.source.write_text('<!doctype html><html><head><style>body{color:#123}</style></head><body>Same content<script>window.bad=true</script></body></html>', encoding="utf-8")
+        self.data = {"schemaVersion": 1, "project": "Project", "brief": "Compare the same content", "round": "01", "candidates": [{"id": "a", "name": "Direction One", "concept": "Editorial", "typography": "Serif and sans serif", "palette": ["#112233", "#fff"], "traits": ["Large headlines"], "kind": "html", "source": "sample.html"}]}
         self.save()
 
     def save(self):
@@ -331,9 +331,9 @@ console.log(JSON.stringify(result));
         (self.folder / "classic.png").write_bytes(make_png(600, 400, (186, 152, 112)))
         (self.folder / "wide2.png").write_bytes(make_png(800, 450, (24, 34, 58)))
         titles = [
-            "方向 A · 厚棉纸无墨压印与钴蓝细线 (W41)",
-            "方向 B · 洞石柱廊与钴蓝晴空暗影 (W43)",
-            "方向 C · 午夜海军蓝与拉丝金箔马赛克 (W45)",
+            "Direction A · Blind deboss on thick cotton paper with cobalt lines (W41)",
+            "Direction B · Travertine colonnade with cobalt sky shadows (W43)",
+            "Direction C · Midnight navy with brushed gold mosaic (W45)",
         ]
         self.data["candidates"] = [
             {"id": "a", "name": titles[0], "kind": "image", "source": "wide.png", "palette": ["#f5f2eb", "#1d4ed8"]},
@@ -446,7 +446,7 @@ finally{clearTimeout(deadline);chrome.kill();}
         self.assertEqual(observed["focused"], {"peekOpacity": "1", "staticOpacity": "0"})
 
         # Mixed html + image explorer keeps the viewport switcher visible for html cards.
-        self.data["candidates"].append({"id": "d", "name": "HTML 候选", "kind": "html", "source": "sample.html"})
+        self.data["candidates"].append({"id": "d", "name": "HTML candidate", "kind": "html", "source": "sample.html"})
         self.save()
         builder.build(self.manifest, self.output, force=True)
         mixed_probe = """<script>(()=>{const o=document.createElement('pre');o.id='mixed-vp';o.textContent=getComputedStyle(document.querySelector('[data-i18n-aria-label="viewportLabel"]')).display;document.body.append(o);})();</script>"""
@@ -579,7 +579,7 @@ finally{clearTimeout(deadline);chrome.kill();}
         result = builder.build(self.manifest, self.output)
         page = self.output.read_text(encoding="utf-8")
         self.assertEqual(result["candidates"], 1)
-        self.assertIn("同一内容", page)
+        self.assertIn("Same content", page)
         self.assertNotIn(str(self.folder), page)
         self.assertNotIn(builder.MARKER, page)
         self.assertIn("script-src 'none'", page)
@@ -619,7 +619,7 @@ finally{clearTimeout(deadline);chrome.kill();}
     def test_existing_output_is_preserved_and_force_is_explicit(self):
         builder.build(self.manifest, self.output)
         original = self.output.read_bytes()
-        self.data["project"] = "新项目"
+        self.data["project"] = "New project"
         self.save()
         with self.assertRaises(FileExistsError):
             builder.build(self.manifest, self.output)
@@ -710,7 +710,7 @@ finally{clearTimeout(deadline);chrome.kill();}
 
     def test_local_assets_outside_manifest_are_embedded_and_protected(self):
         with tempfile.TemporaryDirectory() as outside_dir:
-            assets = Path(outside_dir).resolve() / "素材 #100%"
+            assets = Path(outside_dir).resolve() / "assets #100%"
             assets.mkdir()
             (assets / "font.ttf").write_bytes(b"local-font")
             (assets / "image.png").write_bytes(b"local-image")
@@ -742,17 +742,17 @@ finally{clearTimeout(deadline);chrome.kill();}
     def test_outside_candidate_source_is_accepted_and_protected(self):
         with tempfile.TemporaryDirectory() as outside_dir:
             source = Path(outside_dir) / "outside.html"
-            source.write_text("<p>外部候选</p>", encoding="utf-8")
+            source.write_text("<p>External candidate</p>", encoding="utf-8")
             self.data["candidates"][0]["source"] = str(source)
             self.save()
             builder.build(self.manifest, self.output)
-            self.assertIn("外部候选", self.payload(self.output.read_text(encoding="utf-8"))["candidates"][0]["content"])
+            self.assertIn("External candidate", self.payload(self.output.read_text(encoding="utf-8"))["candidates"][0]["content"])
             with self.assertRaisesRegex(ValueError, "Output must not overwrite an input"):
                 builder.build(self.manifest, source, force=True)
 
     @unittest.skipUnless(sys.platform == "win32", "Windows drive paths")
     def test_native_windows_resource_paths_accept_slashes_and_reserved_characters(self):
-        image = self.folder / "素材 #100%.png"
+        image = self.folder / "assets #100%.png"
         image.write_bytes(b"image")
         for ref in (str(image), image.as_posix(), image.as_uri()):
             with self.subTest(ref=ref):
@@ -779,7 +779,7 @@ finally{clearTimeout(deadline);chrome.kill();}
         (self.folder / "styles" / "nested" / "theme.css").write_text('@import "../main.css"; @font-face{src:url("../../font.ttf?v=1")} .hero{background:url(../../image.png)}', encoding="utf-8")
         (self.folder / "font.ttf").write_bytes(b"font")
         (self.folder / "image.png").write_bytes(b"image")
-        self.source.write_text('<link REL=stylesheet HREF="styles/main.css" media="(min-width: 1px)"><p>内容</p>', encoding="utf-8")
+        self.source.write_text('<link REL=stylesheet HREF="styles/main.css" media="(min-width: 1px)"><p>Content</p>', encoding="utf-8")
         builder.build(self.manifest, self.output)
         content = self.payload(self.output.read_text(encoding="utf-8"))["candidates"][0]["content"]
         for expected in ("@media (min-width: 1px)", "@layer theme", "@supports (display: grid)", "@media screen", "data:font/ttf;base64,", "data:image/png;base64,"):
@@ -788,19 +788,19 @@ finally{clearTimeout(deadline);chrome.kill();}
         self.assertNotIn("image.png", content)
 
     def test_resource_spelling_variants_are_embedded(self):
-        (self.folder / "图 片.png").write_bytes(b"image")
+        (self.folder / "image file.png").write_bytes(b"image")
         (self.folder / "sprite.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"><symbol id="dot"/></svg>', encoding="utf-8")
         self.source.write_text(r'''<html><head><style>
-          .hero{background:u\72l(/* image */ "图%20片.png?cache=1")}
-          .retina{background:image-set("图%20片.png" 1x, url("图%20片.png") 2x)}
-        </style></head><body><IMG SRC=图%20片.png><svg><use href="sprite.svg#dot"/></svg>
-        <video poster="图%20片.png"></video></body></html>''', encoding="utf-8")
+          .hero{background:u\72l(/* image */ "image%20file.png?cache=1")}
+          .retina{background:image-set("image%20file.png" 1x, url("image%20file.png") 2x)}
+        </style></head><body><IMG SRC=image%20file.png><svg><use href="sprite.svg#dot"/></svg>
+        <video poster="image%20file.png"></video></body></html>''', encoding="utf-8")
         builder.build(self.manifest, self.output)
         content = self.payload(self.output.read_text(encoding="utf-8"))["candidates"][0]["content"]
         self.assertEqual(content.count("data:image/png;base64,"), 5)
         self.assertIn("data:image/svg+xml;base64,", content)
         self.assertIn('#dot"', content)
-        self.assertNotIn("图%20片.png", content)
+        self.assertNotIn("image%20file.png", content)
 
     def test_img_srcset_keeps_src_or_takes_the_widest_candidate(self):
         (self.folder / "small.png").write_bytes(b"small")
@@ -894,9 +894,9 @@ finally{clearTimeout(deadline);chrome.kill();}
 
     def test_palette_extracts_hex_colors_from_descriptions_and_other_shapes(self):
         examples = [
-            (["深墨绿 #1b3a2a 实色带", "白色 #FFF"], ["#1b3a2a", "#FFF"]),
-            ("深墨绿 #1b3a2a，白色 #FFF", ["#1b3a2a", "#FFF"]),
-            ({"主色": "#1b3a2a", "背景": "白色 #FFF"}, ["#1b3a2a", "#FFF"]),
+            (["Deep green #1b3a2a solid band", "White #FFF"], ["#1b3a2a", "#FFF"]),
+            ("Deep green #1b3a2a, white #FFF", ["#1b3a2a", "#FFF"]),
+            ({"Primary": "#1b3a2a", "Background": "White #FFF"}, ["#1b3a2a", "#FFF"]),
             ([None, 42, {"color": "#1234"}, "#12345678 #abc"], ["#1234", "#12345678", "#abc"]),
             (["red", "#fff"], ["#fff"]),
         ]
@@ -918,20 +918,20 @@ finally{clearTimeout(deadline);chrome.kill();}
 
     def test_missing_or_unclosed_head_is_completed_before_csp(self):
         examples = [
-            '<!doctype html><html><body><p>内容</p></body></html>',
-            '<!doctype html><p>内容</p>',
-            '<body><p>内容</p></body>',
-            '<html><head/><body><p>内容</p></body></html>',
-            '<!-- <head>假标签</head> --><p>内容</p>',
-            '<html><head><style>p{color:red}</style><body><p>内容</p></body></html>',
-            '<html><head><title>内容</title></html>',
+            '<!doctype html><html><body><p>Content</p></body></html>',
+            '<!doctype html><p>Content</p>',
+            '<body><p>Content</p></body>',
+            '<html><head/><body><p>Content</p></body></html>',
+            '<!-- <head>fake tag</head> --><p>Content</p>',
+            '<html><head><style>p{color:red}</style><body><p>Content</p></body></html>',
+            '<html><head><title>Content</title></html>',
         ]
         for source in examples:
             for interactive in (False, True):
                 with self.subTest(source=source, interactive=interactive):
                     self.source.write_text(source, encoding="utf-8")
                     content = builder.prepare_html(self.source, interactive=interactive)
-                    self.assertIn("内容", content)
+                    self.assertIn("Content", content)
                     self.assertIn("</head>", content)
                     observed = []
                     class Tags(HTMLParser):
@@ -971,7 +971,7 @@ finally{clearTimeout(deadline);chrome.kill();}
         self.assertEqual(json.loads(run.stdout), {"probe": "offline-assets", "image": 1, "font": True})
 
     def test_live_candidates_accept_only_local_dev_servers(self):
-        self.data["candidates"].append({"id": "live", "name": "现状", "concept": "当前版本", "typography": "系统字体", "palette": ["#fff"], "traits": ["现有页面"], "kind": "url", "url": "http://localhost:5173/orders", "baseline": True})
+        self.data["candidates"].append({"id": "live", "name": "Current state", "concept": "Current version", "typography": "System font", "palette": ["#fff"], "traits": ["Existing page"], "kind": "url", "url": "http://localhost:5173/orders", "baseline": True})
         self.save()
         builder.build(self.manifest, self.output)
         page = self.output.read_text(encoding="utf-8")
@@ -1031,7 +1031,7 @@ finally{clearTimeout(deadline);chrome.kill();}
                     builder.build(self.manifest, self.output)
 
     def test_serve_is_embedded_unchanged_without_script_escape(self):
-        serve = {"command": "  printf '</script><script>window.injected=true</script>'\u2028\u2029  ", "cwd": str(self.folder / 'a"$`\\b'), "url": "http://localhost:3456", "note": "保留额外元数据"}
+        serve = {"command": "  printf '</script><script>window.injected=true</script>'\u2028\u2029  ", "cwd": str(self.folder / 'a"$`\\b'), "url": "http://localhost:3456", "note": "Preserve extra metadata"}
         self.data["serve"] = serve
         self.save()
         builder.build(self.manifest, self.output)
@@ -1050,7 +1050,7 @@ finally{clearTimeout(deadline);chrome.kill();}
             builder.build(self.manifest, self.output)
         self.assertTrue(self.output.is_file())
         self.assertEqual(len(messages.getvalue().splitlines()), 1)
-        self.assertIn("Consider adding a serve command", messages.getvalue())
+        self.assertIn("Use an already-running local development server", messages.getvalue())
         self.data["serve"] = {"command": "pnpm dev"}
         self.save()
         messages = io.StringIO()
@@ -1100,14 +1100,14 @@ finally{clearTimeout(deadline);chrome.kill();}
         (self.folder / "vendor" / "lib.js").write_text("window.lib='</script>'", encoding="utf-8")
         (self.folder / "app.css").write_text("body{color:#123}", encoding="utf-8")
         self.source.write_text('<!doctype html><html><head><link rel="stylesheet" href="app.css">'
-                               '<script defer src="vendor/lib.js"></script></head><body><p>内容</p></body></html>', encoding="utf-8")
+                               '<script defer src="vendor/lib.js"></script></head><body><p>Content</p></body></html>', encoding="utf-8")
         static = builder.prepare_html(self.source, root=self.folder)
         self.assertIn("<style>body{color:#123}</style>", static)
         self.assertNotIn("lib.js", static)
         self.assertNotIn("window.lib", static)
         live = builder.prepare_html(self.source, interactive=True, root=self.folder)
         self.assertIn("'unsafe-eval'", live)
-        self.assertLess(live.index("<p>内容</p>"), live.index("window.lib"))
+        self.assertLess(live.index("<p>Content</p>"), live.index("window.lib"))
         self.assertIn("<\\/script>", live)
         self.data["candidates"][0]["interactive"] = True
         self.save()
@@ -1230,8 +1230,8 @@ finally{clearTimeout(deadline);chrome.kill();}
         catalog = previews / "catalog.html"
         catalog.write_text("<!doctype html><title>Catalog</title>", encoding="utf-8")
         self.data["candidates"] = [
-            {"id": "a", "name": "方向一", "kind": "image", "source": "previews/a.png"},
-            {"id": "b", "name": "方向二", "kind": "image", "source": "previews/b.png"},
+            {"id": "a", "name": "Direction One", "kind": "image", "source": "previews/a.png"},
+            {"id": "b", "name": "Direction Two", "kind": "image", "source": "previews/b.png"},
         ]
         self.save()
         builder.build(self.manifest, self.output)
@@ -1242,7 +1242,7 @@ finally{clearTimeout(deadline);chrome.kill();}
         other = self.folder / "other"
         other.mkdir()
         (other / "c.png").write_bytes(png)
-        self.data["candidates"].append({"id": "c", "name": "方向三", "kind": "image", "source": "other/c.png"})
+        self.data["candidates"].append({"id": "c", "name": "Direction Three", "kind": "image", "source": "other/c.png"})
         self.save()
         builder.build(self.manifest, self.output, force=True)
         self.assertNotIn("catalog", self.payload(self.output.read_text(encoding="utf-8")))
@@ -1273,7 +1273,7 @@ finally{clearTimeout(deadline);chrome.kill();}
 
         png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7ioAAAAASUVORK5CYII=")
         (self.folder / "a.png").write_bytes(png)
-        self.data["candidates"] = [{"id": "a", "name": "方向一", "kind": "image", "source": "a.png"}]
+        self.data["candidates"] = [{"id": "a", "name": "Direction One", "kind": "image", "source": "a.png"}]
         for disabled in (False, None):
             with self.subTest(disabled=disabled):
                 self.data["catalog"] = disabled

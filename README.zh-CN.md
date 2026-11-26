@@ -1,4 +1,4 @@
-English · [English copy](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](https://ui.oiloil.org/ko/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=lang-bar) · [Deutsch](https://ui.oiloil.org/de/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=lang-bar) · [Español](https://ui.oiloil.org/es/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=lang-bar)
+English · [English copy](README.zh-CN.md) · [English copy](README.ja.md) · [Korean](https://ui.oiloil.org/ko/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=lang-bar) · [German](https://ui.oiloil.org/de/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=lang-bar) · [Spanish](https://ui.oiloil.org/es/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=lang-bar)
 
 [![GitHub Stars](https://img.shields.io/github/stars/oil-oil/oil-ui?style=flat-square&color=292e2b)](https://github.com/oil-oil/oil-ui/stargazers) [![skills.sh](https://img.shields.io/badge/skills.sh-4.6K%2B_installs-4a5d4e?style=flat-square)](https://www.skills.sh/oil-oil/oil-ui/oil-ui) [![Live Gallery](https://img.shields.io/badge/live_gallery-141_examples-3d5a45?style=flat-square)](https://ui.oiloil.org/en/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=hero-gallery) [![Blind Benchmark](https://img.shields.io/badge/blind_test-87.0%2F100_(15_runs)-5b533b?style=flat-square)](https://ui.oiloil.org/en/guide/ui-design-skills-tested/?utm_source=github&utm_medium=referral&utm_campaign=readme-en&utm_content=guide-benchmark) [![License: MIT](https://img.shields.io/badge/license-MIT-60675f?style=flat-square)](LICENSE)
 
@@ -120,7 +120,7 @@ Oil UI Pro costs $19.99: a one-time purchase with lifetime updates (+ 100 image 
 
 ## Version checks
 
-Each time it is used, the Skill checks for a newer version at most once every 10 minutes. It only reads the public version list at `ui.oiloil.org` and uploads nothing from your project. By default it only notifies you; nothing is downloaded or replaced unless you explicitly ask to update. Results are cached in `~/.local/state/oil/` (`XDG_STATE_HOME` when set; `%LOCALAPPDATA%\oil\` on Windows). Requires Python 3; set `OIL_NO_UPDATE_CHECK=1` to disable.
+The Skill checks for a newer version only when you ask. The check reads the public version list at `ui.oiloil.org` and uploads nothing from your project. Nothing is downloaded or replaced unless you explicitly ask to update. Results are cached in `~/.local/state/oil/` (`XDG_STATE_HOME` when set; `%LOCALAPPDATA%\oil\` on Windows). Requires Python 3.
 
 ## Use with
 

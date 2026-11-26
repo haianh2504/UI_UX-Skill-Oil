@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Check this Skill for updates; update only when --update is explicitly passed.
+"""Check this Skill for updates only when --check or --update is explicitly passed.
 
-Triggered when the Skill is used, checking online at most every 10 minutes and retrying an outage after one hour.
+The default invocation is offline and makes no changes.
 Reads only the public version list from ui.oiloil.org and does not upload project content.
 New versions are announced by default. After the user requests an update, a pinned CLI updates this directory in place:
 print one line when an update succeeds, otherwise print a notice, at most once per day while conditions are unchanged.
@@ -363,8 +363,12 @@ def utf8_output() -> None:
 def main() -> int:
     utf8_output()
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Check for an available update")
     parser.add_argument("--update", action="store_true", help="Explicitly authorize updating this installation")
-    approved = parser.parse_args().update
+    args = parser.parse_args()
+    approved = args.update
+    if not (args.check or args.update):
+        return 0
     if os.environ.get("OIL_NO_UPDATE_CHECK") or (ROOT / ".git").exists():
         return 0
     skill = read_skill()

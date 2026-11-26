@@ -1,6 +1,6 @@
 name: tests
 
-# PR 与 main push 只跑 Linux；发版前手动 dispatch 才追加 Windows 套件。
+# Pull requests and pushes to main run Linux only; dispatch manually before a release to add the Windows suite.
 on:
   push:
     branches: [main]
@@ -22,7 +22,7 @@ jobs:
       browser_matrix: ${{ steps.select_matrix.outputs.browser_matrix }}
       browser: ${{ steps.select_matrix.outputs.browser }}
     steps:
-      - name: 换行符保持原样
+      - name: Preserve line endings
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
         with:
@@ -60,7 +60,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.select.outputs.core_matrix) }}
     steps:
-      - name: 换行符保持原样
+      - name: Preserve line endings
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 运行非浏览器测试
+      - name: Run non-browser tests
         shell: bash
         run: |
           python - <<'PY'
@@ -97,7 +97,7 @@ jobs:
     env:
       OIL_SHOOT_SLOW_HOST: "1"
     steps:
-      - name: 换行符保持原样
+      - name: Preserve line endings
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -106,21 +106,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Linux：装 ffmpeg，放开 Chrome 沙箱要用的用户命名空间
+      - name: Linux: install ffmpeg and allow user namespaces required by the Chrome sandbox
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q ffmpeg fonts-noto-cjk
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Linux：换成 GBK 区域设置
+      - name: Linux: switch to a GBK locale
         if: matrix.locale != ''
         run: |
           sudo locale-gen ${{ matrix.locale }}
           echo "OIL_TEST_LOCALE=${{ matrix.locale }}" >> "$GITHUB_ENV"
-      - name: Windows：装 ffmpeg
+      - name: Windows: install ffmpeg
         if: runner.os == 'Windows'
         run: choco install ffmpeg -y --no-progress
-      - name: Windows：系统设成深色主题
+      - name: Windows: set the system to dark mode
         if: matrix.theme == 'dark'
         shell: pwsh
         run: |
@@ -128,15 +128,15 @@ jobs:
           New-Item -Path $key -Force | Out-Null
           Set-ItemProperty -Path $key -Name AppsUseLightTheme -Value 0 -Type DWord
           Set-ItemProperty -Path $key -Name SystemUsesLightTheme -Value 0 -Type DWord
-      - name: Windows：指定用 Edge
+      - name: Windows: use Edge
         if: matrix.browser == 'edge'
         shell: pwsh
         run: |
           $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $edge) { throw "没找到 Edge" }
+          if (-not $edge) { throw "Edge was not found" }
           "CHROME_PATH=$edge" >> $env:GITHUB_ENV
           Write-Output "Edge $((Get-Item $edge).VersionInfo.ProductVersion)"
-      - name: 运行浏览器相关测试
+      - name: Run browser-related tests
         shell: bash
         run: |
           python - <<'PY'
@@ -150,10 +150,10 @@ jobs:
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           sys.exit(not result.wasSuccessful())
           PY
-      - name: Windows：没有留下浏览器进程
+      - name: Windows: verify no browser processes remain
         if: always() && runner.os == 'Windows'
         shell: pwsh
         run: |
           $left = @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains('oil-shoot-') -and $_.CommandLine.Contains('user-data-dir') })
           $left | Select-Object ProcessId, Name | Format-Table
-          if ($left.Count) { throw "有 $($left.Count) 个浏览器进程没有退出" }
+          if ($left.Count) { throw "$($left.Count) browser process(es) did not exit" }

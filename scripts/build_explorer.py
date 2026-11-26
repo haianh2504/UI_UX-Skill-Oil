@@ -919,7 +919,7 @@ def build(source: Path | list[Path], output: Path, *, force: bool = False) -> di
         with output.open("x", encoding="utf-8") as handle:
             handle.write(page)
     if origins and "serve" not in data:
-        print("Note: This round contains URL candidates. Consider adding a serve command to the top-level manifest so the comparison page can be reopened.", file=sys.stderr)
+        print("Note: This round contains URL candidates. Use an already-running local development server; manifest commands are never executed by this tool.", file=sys.stderr)
     return {"output": str(output), "candidates": len(data["candidates"]), "fingerprint": data["fingerprint"], "bytes": output.stat().st_size}
 
 
@@ -948,8 +948,7 @@ Optional fields:
   kind              Candidate type: "html" (default), "image" (source points to PNG, JPEG, or WebP),
                     or "url" (use url instead of source for a page on a local development server;
                     only localhost, 127.0.0.1, and ::1 are accepted).
-  serve             Top-level startup configuration for URL candidates:
-                    {"command": "<start-command>", "cwd": "<absolute-project-path>", "url": "<server-url>"}
+  serve             Legacy metadata only; this tool never executes its command field. Use an already-running local server.
   interactive       Candidate. true marks an operable mockup: a single HTML file with inline scripts. It cannot make network requests
                     or load external files. Browser storage is cleared when the page closes. System dialogs such as alert and confirm
                     do not appear; use an in-page dialog for confirmation.

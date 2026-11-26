@@ -270,7 +270,7 @@ export async function main(argv = process.argv.slice(2)) {
         const candidates = outputs.filter((o, i) => !i || o.width !== outputs[i - 1].width), last = candidates.at(-1);
         const html = `<img src="${htmlEscape(outputUrl(last.saved))}" srcset="${htmlEscape(candidates.map(o => outputUrl(o.saved) + ' ' + o.width + 'w').join(', '))}" sizes="${htmlEscape(opts.sizes)}" width="${last.width}" height="${last.height}" alt="">`;
         records.push({ input: file, original: { width: rendered.width, height: rendered.height, bytes: original.length, alpha: rendered.alpha }, crop: rendered.crop, outputs, warnings, html });
-        for (const warning of warnings) console.error('prep-image：' + warning);
+        for (const warning of warnings) console.error('prep-image: ' + warning);
         console.error(html);
       } catch (e) {
         const recovery = e.message.includes('contains transparent pixels') ? { ...opts, format: 'webp' } : e.message.includes('fully transparent') ? { ...opts, trim: false } : opts;
@@ -283,5 +283,5 @@ export async function main(argv = process.argv.slice(2)) {
 }
 const real = p => { try { return realpathSync(p); } catch { return resolve(p); } };
 if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
-  main().catch(e => { console.error('prep-image：' + e.message); process.exitCode = 1; });
+  main().catch(e => { console.error('prep-image: ' + e.message); process.exitCode = 1; });
 }
